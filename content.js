@@ -157,12 +157,18 @@
     write(MEDIA_KEY, Array.isArray(value) ? value : []);
   }
 
+  function siteConfig() {
+    const value = window.PortfolioSiteConfig;
+    return value && typeof value === 'object' ? value : {};
+  }
+
+  // Deployed public settings first, then any per-browser override from admin.
   function loadConfig() {
-    return merge(defaultsConfig, read(CONFIG_KEY, {}) || {});
+    return merge(merge(defaultsConfig, siteConfig()), read(CONFIG_KEY, {}) || {});
   }
 
   function saveConfig(value) {
-    write(CONFIG_KEY, merge(defaultsConfig, value || {}));
+    write(CONFIG_KEY, merge(merge(defaultsConfig, siteConfig()), value || {}));
   }
 
   function loadAdmin() {

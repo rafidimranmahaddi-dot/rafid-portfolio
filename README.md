@@ -50,6 +50,7 @@ See `ADMIN_GUIDE.md` for a full walkthrough.
 
 ## Files
 
+- `site-config.js` — deployed public Supabase URL/anon key (safe to commit; anon key only).
 - `content.js` — default content and local storage adapter.
 - `backend.js` — Supabase adapter (Auth, Postgres, Storage).
 - `supabase/schema.sql` — tables, policies, storage bucket, and admin allowlist.

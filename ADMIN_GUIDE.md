@@ -63,6 +63,8 @@ on conflict (email) do nothing;
 
 Only paste the public `anon` key. Never paste `service_role`, secret, or database keys into this public page.
 
+If `site-config.js` has been filled in for your project, every device picks up the connection automatically and you can skip the manual entry above. Per-browser settings entered here override `site-config.js`.
+
 ---
 
 ## Editing workflow
