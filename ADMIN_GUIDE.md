@@ -35,19 +35,19 @@ This creates:
 
 - `public.portfolio_content` — one JSON document with all editable site content
 - `public.portfolio_media` — uploaded file metadata
-- `public.admin_allowlist` — emails allowed to edit
+- `public.admin_allowlist` — emails allowed to edit (already includes `rafidimranmahaddi@gmail.com`)
 - `portfolio-media` Storage bucket
 - Row Level Security policies: public read, admin-only write
 
 ### 2. Create the admin user
 
-In Supabase Dashboard → **Authentication → Users**, add your admin user with email and password.
+In Supabase Dashboard → **Authentication → Users**, add a user with email `rafidimranmahaddi@gmail.com` and a password you'll remember.
 
-Then run this in the SQL Editor, replacing the email with yours:
+The allowlist entry is created automatically by the SQL script, so there's nothing else to run. To add another admin later:
 
 ```sql
 insert into public.admin_allowlist (email)
-values ('rafidimranmahaddi@gmail.com')
+values ('their@email.com')
 on conflict (email) do nothing;
 ```
 

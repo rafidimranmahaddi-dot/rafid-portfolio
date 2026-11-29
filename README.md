@@ -40,10 +40,9 @@ Create a local admin email/password on first use. Content and uploads stay in th
 
 1. Create a Supabase project.
 2. Run [`supabase/schema.sql`](supabase/schema.sql) in the Supabase SQL Editor.
-3. In Supabase Auth, add your admin user with email/password.
-4. Add that email to `public.admin_allowlist` (see notes at the bottom of the SQL file).
-5. In the admin page, open **Data & backend**, choose **Supabase**, paste the Project URL and public anon key, then save and reload.
-6. Sign in with that Supabase email/password.
+3. In Supabase Auth, add your admin user with email `rafidimranmahaddi@gmail.com` and a password. The schema already allowlists that email.
+4. In the admin page, open **Data & backend**, choose **Supabase**, paste the Project URL and public anon key, then save and reload.
+5. Sign in with that Supabase email/password.
 
 Then the public site reads content from Supabase and the admin writes to the same shared database. Uploads go to Supabase Storage.
 

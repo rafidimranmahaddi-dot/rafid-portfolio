@@ -9,6 +9,12 @@ create table if not exists public.admin_allowlist (
   created_at timestamptz not null default now()
 );
 
+-- Site owner. This email is public on the site; it only grants edit access
+-- after the matching Supabase Auth user signs in.
+insert into public.admin_allowlist (email)
+values ('rafidimranmahaddi@gmail.com')
+on conflict (email) do nothing;
+
 alter table public.admin_allowlist enable row level security;
 
 -- Security definer helper used by RLS policies.
@@ -134,10 +140,8 @@ grant select on public.admin_allowlist to authenticated;
 
 -- SETUP NOTES
 -- 1. In Supabase Dashboard -> Authentication -> Providers, enable Email.
--- 2. In Authentication -> Users, add your admin user with this email/password.
--- 3. Add that same email to the allowlist (run once, replace with your email):
---    insert into public.admin_allowlist (email)
---    values ('rafidimranmahaddi@gmail.com')
---    on conflict (email) do nothing;
--- 4. In the admin page -> Data & backend, choose Supabase and paste the Project URL + public anon key.
--- 5. Click "Test connection", save, then reload the admin page.
+-- 2. In Authentication -> Users, add an admin user with email rafidimranmahaddi@gmail.com and a password.
+--    The allowlist entry above is inserted automatically when this script runs.
+--    To add another admin later: insert into public.admin_allowlist (email) values ('their@email.com');
+-- 3. In the admin page -> Data & backend, choose Supabase and paste the Project URL + public anon key.
+-- 4. Save, reload the admin page, click "Test connection", then sign in.
