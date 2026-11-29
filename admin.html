@@ -12,6 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="admin.css" />
   <script src="content.js"></script>
+  <script src="backend.js"></script>
   <script src="admin.js" defer></script>
 </head>
 <body>
@@ -42,7 +43,7 @@
       </div>
 
       <button class="link danger" id="reset-admin" type="button">Reset local admin</button>
-      <p class="auth-note">Local demo mode: credentials and content stay in this browser only. Do not use a real password you use elsewhere.</p>
+      <p class="auth-note" id="auth-note">Local demo mode: credentials and content stay in this browser only. Do not use a real password you use elsewhere.</p>
       <p class="auth-error" id="auth-error" role="alert"></p>
     </div>
   </div>

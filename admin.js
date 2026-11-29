@@ -2,15 +2,18 @@
   'use strict';
 
   const PC = window.PortfolioContent;
+  const backend = window.PortfolioBackend;
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
   const SESSION_KEY = 'rafid-portfolio-admin-session';
 
+  const remoteMode = backend.isConfigured();
   let draft = PC.load();
-  let media = PC.loadMedia();
+  let media = remoteMode ? [] : PC.loadMedia();
   let config = PC.loadConfig();
   let admin = PC.loadAdmin();
   let dirty = false;
+  let remoteReady = false;
   let currentView = 'overview';
   let toastTimer = null;
 
@@ -76,29 +79,68 @@
     if (error) error.textContent = message || '';
   }
 
+  function updateModeLabels() {
+    const label = remoteMode ? 'Supabase connected' : 'Local demo mode';
+    const sideMode = $('#side-mode');
+    const authNote = $('#auth-note');
+    if (sideMode) sideMode.textContent = label;
+    if (remoteMode && authNote) {
+      authNote.textContent = 'Supabase mode: use the admin user you created in Supabase Auth. Your content and uploads are shared across devices.';
+    }
+  }
+
   function showLogin() {
     $('#login-block').hidden = false;
     $('#setup-block').hidden = true;
-    $('#auth-sub').textContent = 'Sign in to manage your portfolio content.';
+    $('#show-setup').hidden = remoteMode;
+    $('#reset-admin').hidden = remoteMode;
+    $('#auth-sub').textContent = remoteMode
+      ? 'Sign in with your Supabase admin email and password.'
+      : 'Sign in to manage your portfolio content.';
+    updateModeLabels();
     setAuthError('');
   }
 
   function showSetup() {
+    if (remoteMode) { showLogin(); return; }
     $('#login-block').hidden = true;
     $('#setup-block').hidden = false;
     $('#auth-sub').textContent = 'Create the first local admin for this browser.';
+    updateModeLabels();
     setAuthError('');
   }
 
   function showAuth() {
     $('#auth-view').hidden = false;
     $('#admin-view').hidden = true;
-    if (admin) showLogin(); else showSetup();
+    if (remoteMode || admin) showLogin(); else showSetup();
   }
 
-  function showAdmin() {
+  async function prepareRemoteData() {
+    const remote = await backend.loadContent();
+    if (remote && Object.keys(remote).length) {
+      draft = PC.merge(PC.defaults, remote);
+    } else {
+      draft = PC.load();
+      await backend.saveContent(draft);
+    }
+    PC.saveContent(draft);
+    media = await backend.listMedia();
+    PC.saveMedia(media);
+    remoteReady = true;
+  }
+
+  async function showAdmin() {
     $('#auth-view').hidden = true;
     $('#admin-view').hidden = false;
+    updateModeLabels();
+    if (remoteMode && !remoteReady) {
+      try {
+        await prepareRemoteData();
+      } catch (error) {
+        showToast('Could not load cloud content: ' + (error.message || 'unknown error'));
+      }
+    }
     renderAll();
   }
 
@@ -261,7 +303,11 @@
     host.append(stats);
 
     const notice = el('div', 'notice');
-    notice.append(el('strong', '', 'Local demo mode: '), document.createTextNode('this admin is secure enough for a single-browser preview only. Content, uploads, and the admin login stay in this browser. '));
+    if (remoteMode) {
+      notice.append(el('strong', '', 'Supabase mode: '), document.createTextNode('content and uploads are shared across devices. Visitors can read public content; only your admin account can write. '));
+    } else {
+      notice.append(el('strong', '', 'Local demo mode: '), document.createTextNode('this admin is secure enough for a single-browser preview only. Content, uploads, and the admin login stay in this browser. '));
+    }
     notice.append(el('strong', '', 'Last saved: '), document.createTextNode(saved ? new Date(saved).toLocaleString() : 'never'));
     host.append(notice);
 
@@ -467,18 +513,24 @@
 
   async function handleUpload(event) {
     const files = [...event.target.files];
+    const limit = remoteMode ? 10 * 1024 * 1024 : 1.5 * 1024 * 1024;
     let added = 0;
     for (const file of files) {
-      if (file.size > 1.5 * 1024 * 1024) {
-        showToast(`Skipped ${file.name}: files must be under 1.5 MB in local demo mode.`);
+      if (file.size > limit) {
+        showToast(`Skipped ${file.name}: files must be under ${remoteMode ? '10 MB' : '1.5 MB'}.`);
         continue;
       }
       try {
-        const dataUrl = await readFileAsDataURL(file);
-        media.unshift({ id: uid('media'), name: file.name, type: file.type || 'application/octet-stream', size: file.size, dataUrl, createdAt: new Date().toISOString() });
+        if (remoteMode) {
+          const row = await backend.uploadFile(file);
+          media.unshift(row);
+        } else {
+          const dataUrl = await readFileAsDataURL(file);
+          media.unshift({ id: uid('media'), name: file.name, type: file.type || 'application/octet-stream', size: file.size, dataUrl, createdAt: new Date().toISOString() });
+        }
         added++;
       } catch (error) {
-        showToast(`Could not read ${file.name}.`);
+        showToast(`Could not upload ${file.name}: ${error.message || 'unknown error'}`);
       }
     }
     PC.saveMedia(media);
@@ -491,11 +543,13 @@
   function renderMedia() {
     const host = $('#view-media');
     host.replaceChildren();
-    host.append(viewHead('Media uploads', 'Local demo uploads are stored in this browser. Use “Insert as project” to add an image to your work, or copy its URL into any field.'));
+    host.append(viewHead('Media uploads', remoteMode
+      ? 'Files are uploaded to Supabase Storage. Use “Insert as project” to add an image to your work, or copy its URL into any field.'
+      : 'Local demo uploads are stored in this browser. Use “Insert as project” to add an image to your work, or copy its URL into any field.'));
 
     const upload = fieldGroup('Upload files');
     const label = el('label', 'field');
-    label.append(el('span', '', 'Choose images or files (max 1.5 MB each)'));
+    label.append(el('span', '', remoteMode ? 'Choose images or files (max 10 MB each)' : 'Choose images or files (max 1.5 MB each)'));
     const input = el('input');
     input.type = 'file';
     input.multiple = true;
@@ -515,7 +569,7 @@
       const preview = el('div', 'media-preview');
       if (String(item.type).startsWith('image/')) {
         const img = el('img');
-        img.src = item.dataUrl;
+        img.src = item.dataUrl || item.url || '';
         img.alt = item.name;
         preview.append(img);
       } else {
@@ -539,10 +593,10 @@
   function renderData() {
     const host = $('#view-data');
     host.replaceChildren();
-    host.append(viewHead('Data & backend', 'Export a full backup, import one, or prepare the public settings for a future Supabase connection.'));
+    host.append(viewHead('Data & backend', 'Connect Supabase, test the connection, export/import backups, or reset site content.'));
 
     host.append(fieldGroup('Backend preparation', grid([
-      configField('Provider', 'provider', { type: 'select', options: [{ value: 'local', label: 'Local demo (current)' }, { value: 'supabase', label: 'Supabase (not connected yet)' }, { value: 'firebase', label: 'Firebase (not connected yet)' }] }),
+      configField('Provider', 'provider', { type: 'select', options: [{ value: 'local', label: 'Local demo' }, { value: 'supabase', label: 'Supabase' }, { value: 'firebase', label: 'Firebase (not built yet)' }] }),
       configField('Project URL', 'projectUrl', { placeholder: 'https://your-project.supabase.co' }),
       configField('Public anon key', 'anonKey', { placeholder: 'public key only' }),
       configField('Admin email', 'adminEmail', { placeholder: 'you@example.com' }),
@@ -550,11 +604,19 @@
     ])));
 
     const notice = el('div', 'notice');
-    notice.append(el('strong', '', 'Current mode: local. '), document.createTextNode('A real email/password login, shared database, and public file uploads need a backend. The fields above are ready, but the Supabase/Firebase connection is not built yet.'));
+    if (remoteMode) {
+      notice.append(el('strong', '', 'Current mode: Supabase. '), document.createTextNode('Content and uploads are shared. After changing the URL or key, save and reload the admin page.'));
+    } else {
+      notice.append(el('strong', '', 'Current mode: local. '), document.createTextNode('Switch the provider to Supabase, paste the Project URL and public anon key, then save and reload. Do not paste secret keys here.'));
+    }
     host.append(notice);
 
+    const result = el('p', 'field-help', '');
+    result.id = 'backend-test-result';
+    host.append(result);
+
     const actions = el('div', 'row-actions');
-    actions.append(rowButton('Export backup', 'export', 'btn'), rowButton('Import backup', 'import', 'btn ghost'), rowButton('Reset site content', 'reset-content', 'btn ghost'));
+    actions.append(rowButton('Test connection', 'test-backend', 'btn'), rowButton('Export backup', 'export', 'btn ghost'), rowButton('Import backup', 'import', 'btn ghost'), rowButton('Reset site content', 'reset-content', 'btn ghost'));
     host.append(actions);
   }
 
@@ -590,7 +652,7 @@
     return {};
   }
 
-  function handleRepeaterAction(button) {
+  async function handleRepeaterAction(button) {
     const action = button.dataset.action;
     const collectionName = button.dataset.collection;
     const index = Number(button.dataset.index);
@@ -641,15 +703,39 @@
     if (action === 'reset-content') {
       if (!confirm('Reset all site content to defaults? Uploads and admin login are kept.')) return;
       draft = PC.resetContent();
+      try {
+        if (remoteMode) await backend.saveContent(draft);
+      } catch (error) {
+        showToast('Could not reset cloud content: ' + (error.message || 'unknown error'));
+        return;
+      }
       clearDirty();
       renderAll();
       showToast('Site content reset to defaults.');
       return;
     }
+    if (action === 'test-backend') {
+      const result = $('#backend-test-result');
+      if (result) result.textContent = 'Testing connection…';
+      try {
+        const check = await backend.testConnection();
+        if (!check.signedIn) {
+          if (result) result.textContent = 'Connected publicly. Sign in to check admin access.';
+        } else if (check.admin) {
+          if (result) result.textContent = `Connected as ${check.email || 'admin'}. Admin access confirmed.`;
+        } else {
+          if (result) result.textContent = `Signed in as ${check.email || 'user'}, but this email is not in the admin allowlist.`;
+        }
+      } catch (error) {
+        if (result) result.textContent = 'Connection failed: ' + (error.message || 'unknown error');
+      }
+      return;
+    }
     if (action === 'copy-media') {
       const item = media[index];
-      if (!item || !navigator.clipboard) { showToast('Clipboard is not available here.'); return; }
-      navigator.clipboard.writeText(item.dataUrl).then(() => showToast('Media URL copied.'));
+      const url = item && (item.dataUrl || item.url);
+      if (!url || !navigator.clipboard) { showToast('Clipboard is not available here.'); return; }
+      navigator.clipboard.writeText(url).then(() => showToast('Media URL copied.'));
       return;
     }
     if (action === 'insert-media') {
@@ -657,7 +743,7 @@
       if (!item) return;
       draft.projects.unshift({
         id: uid('project'), tag: 'Upload', year: String(new Date().getFullYear()),
-        title: item.name.replace(/\.[^.]+$/, ''), description: '', chips: [], image: item.dataUrl,
+        title: item.name.replace(/\.[^.]+$/, ''), description: '', chips: [], image: item.dataUrl || item.url || '',
       });
       markDirty();
       renderAll();
@@ -668,10 +754,15 @@
     if (action === 'delete-media') {
       const item = media[index];
       if (!item || !confirm(`Delete ${item.name} from uploads?`)) return;
-      media.splice(index, 1);
-      PC.saveMedia(media);
-      renderAll();
-      showToast('Upload deleted.');
+      try {
+        if (remoteMode) await backend.deleteMedia(item);
+        media.splice(index, 1);
+        PC.saveMedia(media);
+        renderAll();
+        showToast('Upload deleted.');
+      } catch (error) {
+        showToast('Could not delete upload: ' + (error.message || 'unknown error'));
+      }
     }
   }
 
@@ -713,16 +804,37 @@
   $('#login-form').addEventListener('submit', async event => {
     event.preventDefault();
     setAuthError('');
-    if (!admin) { setAuthError('No local admin exists yet. Create one first.'); return; }
     const email = $('#login-email').value.trim();
     const password = $('#login-password').value;
     if (!email || !password) { setAuthError('Enter your email and password.'); return; }
+
+    if (remoteMode) {
+      try {
+        await backend.signIn(email, password);
+        const allowed = await backend.isAdmin();
+        if (!allowed) {
+          await backend.signOut();
+          setAuthError('This account is not in the admin allowlist.');
+          return;
+        }
+        sessionStorage.setItem(SESSION_KEY, '1');
+        remoteReady = false;
+        $('#login-password').value = '';
+        await showAdmin();
+        showToast('Signed in with Supabase.');
+      } catch (error) {
+        setAuthError(error.message || 'Supabase sign-in failed.');
+      }
+      return;
+    }
+
+    if (!admin) { setAuthError('No local admin exists yet. Create one first.'); return; }
     try {
       const hash = await PC.hashPassword(password, admin.salt);
       if (email.toLowerCase() === String(admin.email).toLowerCase() && hash === admin.hash) {
         sessionStorage.setItem(SESSION_KEY, '1');
         $('#login-password').value = '';
-        showAdmin();
+        await showAdmin();
         showToast('Signed in.');
       } else {
         setAuthError('Email or password is incorrect.');
@@ -749,7 +861,7 @@
       sessionStorage.setItem(SESSION_KEY, '1');
       $('#setup-password').value = '';
       $('#setup-confirm').value = '';
-      showAdmin();
+      await showAdmin();
       showToast('Local admin created.');
     } catch (error) {
       setAuthError('Could not create admin. Try again.');
@@ -765,8 +877,10 @@
     showToast('Local admin reset.');
   });
 
-  $('#logout-btn').addEventListener('click', () => {
+  $('#logout-btn').addEventListener('click', async () => {
+    try { if (remoteMode) await backend.signOut(); } catch (error) { /* ignore sign-out errors */ }
     sessionStorage.removeItem(SESSION_KEY);
+    remoteReady = false;
     showAuth();
     showToast('Signed out.');
   });
@@ -783,13 +897,24 @@
     if (button) handleRepeaterAction(button);
   });
 
-  $('#save-btn').addEventListener('click', () => {
-    PC.saveContent(draft);
-    PC.saveMedia(media);
-    PC.saveConfig(config);
-    clearDirty();
-    renderAll();
-    showToast('Saved. Reload the public site to see your changes.');
+  $('#save-btn').addEventListener('click', async () => {
+    const configChanged = JSON.stringify(config) !== JSON.stringify(PC.loadConfig());
+    try {
+      if (remoteMode) await backend.saveContent(draft);
+      PC.saveContent(draft);
+      PC.saveMedia(media);
+      backend.saveConfig(config);
+      clearDirty();
+      renderAll();
+      if (configChanged) {
+        showToast('Backend settings saved. Reloading admin…');
+        setTimeout(() => window.location.reload(), 900);
+        return;
+      }
+      showToast('Saved. Reload the public site to see your changes.');
+    } catch (error) {
+      showToast('Could not save: ' + (error.message || 'unknown error'));
+    }
   });
 
   $('#export-btn').addEventListener('click', downloadBackup);
@@ -797,17 +922,25 @@
   $('#import-input').addEventListener('change', async event => {
     const file = event.target.files[0];
     if (!file) return;
+    const oldConfig = JSON.stringify(PC.loadConfig());
     try {
       const text = await file.text();
       PC.importJSON(text);
       draft = PC.load();
       media = PC.loadMedia();
       config = PC.loadConfig();
+      if (remoteMode) await backend.saveContent(draft);
+      backend.saveConfig(config);
       clearDirty();
       renderAll();
+      if (oldConfig !== JSON.stringify(config)) {
+        showToast('Backend settings changed. Reloading admin…');
+        setTimeout(() => window.location.reload(), 900);
+        return;
+      }
       showToast('Backup imported.');
     } catch (error) {
-      showToast('Import failed: this file is not a valid backup.');
+      showToast('Import failed: ' + (error.message || 'not a valid backup.'));
     }
     event.target.value = '';
   });
@@ -818,6 +951,26 @@
     event.returnValue = '';
   });
 
-  if (sessionStorage.getItem(SESSION_KEY) === '1' && admin) showAdmin();
-  else showAuth();
+  (async function init() {
+    updateModeLabels();
+    if (remoteMode) {
+      showAuth();
+      try {
+        const session = await backend.getSession();
+        if (session && await backend.isAdmin()) {
+          sessionStorage.setItem(SESSION_KEY, '1');
+          await showAdmin();
+        } else if (session) {
+          await backend.signOut();
+          sessionStorage.removeItem(SESSION_KEY);
+          setAuthError('That account is not in the admin allowlist.');
+        }
+      } catch (error) {
+        setAuthError('Could not check Supabase session: ' + (error.message || 'unknown error'));
+      }
+      return;
+    }
+    if (sessionStorage.getItem(SESSION_KEY) === '1' && admin) await showAdmin();
+    else showAuth();
+  })();
 })();

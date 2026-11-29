@@ -7,7 +7,21 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];
 
-const content = window.PortfolioContent.load();
+const PC = window.PortfolioContent;
+const backend = window.PortfolioBackend;
+let content = PC.load();
+
+if (backend && backend.isConfigured()) {
+  try {
+    const remote = await backend.loadContent();
+    if (remote && Object.keys(remote).length) {
+      content = PC.merge(PC.defaults, remote);
+      PC.saveContent(content);
+    }
+  } catch (error) {
+    console.warn('Could not load cloud content; using local content instead.', error);
+  }
+}
 
 function hexNum(hex, fallback) {
   if (typeof hex !== 'string') return fallback;

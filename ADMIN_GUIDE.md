@@ -7,14 +7,63 @@ The admin panel is a separate page: `admin.html`.
 - Public site: https://rafidimranmahaddi-dot.github.io/rafid-portfolio/
 - Admin: https://rafidimranmahaddi-dot.github.io/rafid-portfolio/admin.html
 
-## First login
+Choose one of two modes in **Data & backend**:
+
+1. **Local demo** — quick preview, one browser only.
+2. **Supabase** — real shared login, database, and uploads.
+
+---
+
+## Local demo mode
 
 1. Open `admin.html`.
 2. Choose **First time? Create local admin**.
-3. Enter an email and a password (at least 6 characters).
+3. Enter an email and password (at least 6 characters).
 4. Click **Create admin**.
 
-After that, use the email and password on the sign-in form.
+Edits, uploads, and login stay in that browser. Do not use a password from a real account.
+
+---
+
+## Supabase mode
+
+### 1. Create the database
+
+In your Supabase project, open **SQL Editor**, paste the contents of `supabase/schema.sql`, and run it.
+
+This creates:
+
+- `public.portfolio_content` — one JSON document with all editable site content
+- `public.portfolio_media` — uploaded file metadata
+- `public.admin_allowlist` — emails allowed to edit
+- `portfolio-media` Storage bucket
+- Row Level Security policies: public read, admin-only write
+
+### 2. Create the admin user
+
+In Supabase Dashboard → **Authentication → Users**, add your admin user with email and password.
+
+Then run this in the SQL Editor, replacing the email with yours:
+
+```sql
+insert into public.admin_allowlist (email)
+values ('rafidimranmahaddi@gmail.com')
+on conflict (email) do nothing;
+```
+
+### 3. Connect the admin page
+
+1. Open `admin.html`.
+2. Go to **Data & backend**.
+3. Set **Provider** to `supabase`.
+4. Paste your **Project URL** and **public anon key**.
+5. Click **Save changes** — the page will reload.
+6. Click **Test connection** to confirm.
+7. Sign in with the Supabase admin email/password.
+
+Only paste the public `anon` key. Never paste `service_role`, secret, or database keys into this public page.
+
+---
 
 ## Editing workflow
 
@@ -37,25 +86,13 @@ Uploads are saved immediately. To use an upload in a project, open **Media uploa
 - Theme colors, exposure, bloom, fog, auto-rotate, and dust particles.
 - JSON backups: export, import, and reset content.
 
-## Local demo mode limits
+## Backup files
 
-This build is a **UI-first local adapter**:
+**Export** downloads a JSON file containing content, media metadata, and backend config. **Import** restores it. If the imported config changes the backend provider, the admin page reloads so the mode takes effect.
 
-- login/password and content are stored in your browser’s `localStorage`;
-- changes do not sync to other devices or private browsing sessions;
-- clearing site data removes the admin and content;
-- uploads are limited to 1.5 MB each because browser storage is small;
-- it is not a secure production login.
+## Troubleshooting
 
-Do not use a password you use on real accounts.
-
-## Next step: Supabase
-
-The **Data & backend** tab already has fields for provider, project URL, public anon key, and admin email. No secret keys should ever be pasted there.
-
-To make the panel shared and secure, the next build should connect:
-
-- Supabase Auth for email/password login;
-- Postgres tables for content;
-- Supabase Storage for uploads;
-- row-level security so only the admin can write and everyone can read public content.
+- **“This account is not in the admin allowlist”** — add that exact email to `public.admin_allowlist` in Supabase.
+- **“Connection failed”** — check the Project URL, anon key, and that `supabase/schema.sql` was run in the correct project.
+- **Public site shows old content** — hard-reload after saving; Supabase content is cached locally for speed.
+- **Upload fails** — check the Storage bucket `portfolio-media` exists and its policies were created.

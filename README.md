@@ -8,7 +8,8 @@ An original interactive 3D room portfolio inspired by immersive room-style portf
 - **Interactive markers + menu** — open Projects, Experience, About, and Contact panels.
 - **Loading/enter screen** — “Loading the room” intro with Enter / Simple version.
 - **Editable content** — projects, experience, about, contact links, section labels, marker labels/positions/colors, theme colors, and scene settings.
-- **Admin page** — `admin.html` with email/password sign-in, dashboard, editors, uploads, import/export, and reset.
+- **Admin page** — `admin.html` with email/password sign-in, dashboards, editors, uploads, import/export, and reset.
+- **Two modes** — local demo mode or shared Supabase mode.
 - **Sound effects only** — no background music; SFX toggle in the HUD.
 - **Responsive fallback** — simple flat version for non-WebGL or “Simple version”.
 - **Static deploy** — no build step; GitHub Actions workflow deploys to GitHub Pages.
@@ -29,19 +30,30 @@ npx serve . -l 4173
 
 ## Admin panel
 
-Open `admin.html` in a separate tab/page. On first use, create a local admin email and password. Then you can:
+Open `admin.html` in a separate tab/page.
 
-- edit all public text, links, section labels, and contact links;
-- add, edit, reorder, and delete projects, experience entries, markers, and contact links;
-- upload files and insert images into project cards;
-- change the room palette, bloom, fog, camera rotation, and dust count;
-- export/import a JSON backup and reset content.
+### Local demo mode
 
-**Important:** the admin is currently in **local demo mode**. Login, content, and uploads are stored in that browser only. It is not a secure shared backend. A real Supabase-backed login/database/storage connection is the next step.
+Create a local admin email/password on first use. Content and uploads stay in that browser only.
 
-## Customize in code
+### Supabase mode
+
+1. Create a Supabase project.
+2. Run [`supabase/schema.sql`](supabase/schema.sql) in the Supabase SQL Editor.
+3. In Supabase Auth, add your admin user with email/password.
+4. Add that email to `public.admin_allowlist` (see notes at the bottom of the SQL file).
+5. In the admin page, open **Data & backend**, choose **Supabase**, paste the Project URL and public anon key, then save and reload.
+6. Sign in with that Supabase email/password.
+
+Then the public site reads content from Supabase and the admin writes to the same shared database. Uploads go to Supabase Storage.
+
+See `ADMIN_GUIDE.md` for a full walkthrough.
+
+## Files
 
 - `content.js` — default content and local storage adapter.
+- `backend.js` — Supabase adapter (Auth, Postgres, Storage).
+- `supabase/schema.sql` — tables, policies, storage bucket, and admin allowlist.
 - `admin.html` / `admin.css` / `admin.js` — separate admin page and UI.
 - `index.html` — public page structure.
 - `styles.css` — public palette, HUD/panel styling, responsive behavior.
@@ -58,5 +70,5 @@ Push to `main`; `.github/workflows/deploy.yml` deploys to GitHub Pages.
 
 - This is an **original implementation inspired by** the reference style, not a copy of any site’s code/assets.
 - 3D assets are procedural primitives (no external model files required).
-- The local demo admin uses browser storage. Do not use a real password you use elsewhere.
-- For a production multi-device admin, connect Supabase Auth, Postgres, and Storage.
+- Never paste a Supabase `service_role` key or secret key into the admin page. Only the public anon key belongs there.
+- Row Level Security in `supabase/schema.sql` allows public reads and admin-only writes.
