@@ -599,3 +599,7 @@ function tick(){
   composer.render();
 }
 tick();
+// The scene is fully built and rendering by this point. Enable Enter here
+// instead of relying on window.load, which may already have fired while the
+// top-level Supabase await above was still pending.
+requestAnimationFrame(() => markReady());
