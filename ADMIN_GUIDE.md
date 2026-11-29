@@ -56,12 +56,12 @@ on conflict (email) do nothing;
 1. Open `admin.html`.
 2. Go to **Data & backend**.
 3. Set **Provider** to `supabase`.
-4. Paste your **Project URL** and **public anon key**.
+4. Paste your **Project URL** and **publishable key** (`sb_publishable_...`). Legacy `eyJ...` anon keys also work.
 5. Click **Save changes** — the page will reload.
 6. Click **Test connection** to confirm.
 7. Sign in with the Supabase admin email/password.
 
-Only paste the public `anon` key. Never paste `service_role`, secret, or database keys into this public page.
+Only paste the public publishable key (`sb_publishable_...`) or legacy `anon` key. Never paste a secret, `service_role`, or database key into this public page.
 
 If `site-config.js` has been filled in for your project, every device picks up the connection automatically and you can skip the manual entry above. Per-browser settings entered here override `site-config.js`.
 
@@ -95,6 +95,6 @@ Uploads are saved immediately. To use an upload in a project, open **Media uploa
 ## Troubleshooting
 
 - **“This account is not in the admin allowlist”** — add that exact email to `public.admin_allowlist` in Supabase.
-- **“Connection failed”** — check the Project URL, anon key, and that `supabase/schema.sql` was run in the correct project.
+- **“Connection failed”** — check the Project URL, publishable/anon key, and that `supabase/schema.sql` was run in the correct project.
 - **Public site shows old content** — hard-reload after saving; Supabase content is cached locally for speed.
 - **Upload fails** — check the Storage bucket `portfolio-media` exists and its policies were created.

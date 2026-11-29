@@ -41,7 +41,7 @@ Create a local admin email/password on first use. Content and uploads stay in th
 1. Create a Supabase project.
 2. Run [`supabase/schema.sql`](supabase/schema.sql) in the Supabase SQL Editor.
 3. In Supabase Auth, add your admin user with email `rafidimranmahaddi@gmail.com` and a password. The schema already allowlists that email.
-4. In the admin page, open **Data & backend**, choose **Supabase**, paste the Project URL and public anon key, then save and reload.
+4. In the admin page, open **Data & backend**, choose **Supabase**, paste the Project URL and publishable key (`sb_publishable_...`), then save and reload.
 5. Sign in with that Supabase email/password.
 
 Then the public site reads content from Supabase and the admin writes to the same shared database. Uploads go to Supabase Storage.
@@ -50,7 +50,7 @@ See `ADMIN_GUIDE.md` for a full walkthrough.
 
 ## Files
 
-- `site-config.js` — deployed public Supabase URL/anon key (safe to commit; anon key only).
+- `site-config.js` — deployed public Supabase URL/publishable key (safe to commit).
 - `content.js` — default content and local storage adapter.
 - `backend.js` — Supabase adapter (Auth, Postgres, Storage).
 - `supabase/schema.sql` — tables, policies, storage bucket, and admin allowlist.
@@ -70,5 +70,5 @@ Push to `main`; `.github/workflows/deploy.yml` deploys to GitHub Pages.
 
 - This is an **original implementation inspired by** the reference style, not a copy of any site’s code/assets.
 - 3D assets are procedural primitives (no external model files required).
-- Never paste a Supabase `service_role` key or secret key into the admin page. Only the public anon key belongs there.
+- Never paste a Supabase secret or `service_role` key into the admin page. Only the public publishable (or legacy anon) key belongs there.
 - Row Level Security in `supabase/schema.sql` allows public reads and admin-only writes.

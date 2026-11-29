@@ -15,7 +15,7 @@
     const current = config();
     return current.provider === 'supabase'
       && /^https?:\/\//i.test(String(current.projectUrl || '').trim())
-      && String(current.anonKey || '').trim().length > 20;
+      && /^(sb_publishable_|eyJ)/i.test(String(current.anonKey || '').trim());
   }
 
   function invalidate() {
@@ -30,7 +30,7 @@
 
   async function getClient() {
     if (client) return client;
-    if (!isConfigured()) throw new Error('Supabase is not configured. Add the project URL and public anon key first.');
+    if (!isConfigured()) throw new Error('Supabase is not configured. Add the project URL and publishable/anon key first.');
     if (clientPromise) return clientPromise;
 
     clientPromise = (async function () {

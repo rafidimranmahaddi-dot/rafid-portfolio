@@ -598,7 +598,7 @@
     host.append(fieldGroup('Backend preparation', grid([
       configField('Provider', 'provider', { type: 'select', options: [{ value: 'local', label: 'Local demo' }, { value: 'supabase', label: 'Supabase' }, { value: 'firebase', label: 'Firebase (not built yet)' }] }),
       configField('Project URL', 'projectUrl', { placeholder: 'https://your-project.supabase.co' }),
-      configField('Public anon key', 'anonKey', { placeholder: 'public key only' }),
+      configField('Publishable / anon key', 'anonKey', { placeholder: 'sb_publishable_... or eyJ...' }),
       configField('Admin email', 'adminEmail', { placeholder: 'you@example.com' }),
       configField('Notes', 'notes', { type: 'textarea', wide: true, rows: 3, help: 'Never paste a service_role key or secret key here. This page is public.' }),
     ])));
@@ -607,7 +607,7 @@
     if (remoteMode) {
       notice.append(el('strong', '', 'Current mode: Supabase. '), document.createTextNode('Content and uploads are shared. After changing the URL or key, save and reload the admin page.'));
     } else {
-      notice.append(el('strong', '', 'Current mode: local. '), document.createTextNode('Switch the provider to Supabase, paste the Project URL and public anon key, then save and reload. Do not paste secret keys here.'));
+      notice.append(el('strong', '', 'Current mode: local. '), document.createTextNode('Switch the provider to Supabase, paste the Project URL and the publishable key (sb_publishable_...) or legacy anon key, then save and reload. Never paste a secret key here.'));
     }
     host.append(notice);
 
