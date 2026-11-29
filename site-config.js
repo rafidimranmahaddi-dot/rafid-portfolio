@@ -7,8 +7,8 @@
 // set provider to 'supabase'. Then every visitor and admin device picks up the
 // same connection automatically, with no manual setup needed.
 window.PortfolioSiteConfig = {
-  provider: 'local',
-  projectUrl: '',
-  anonKey: '',
+  provider: 'supabase',
+  projectUrl: 'https://xtqqhxgonuxhwkjuknvh.supabase.co',
+  anonKey: 'sb_publishable_eCY6p9hPu6yMliC_96YQWQ_vLlWDbEi',
   adminEmail: 'rafidimranmahaddi@gmail.com',
 };
