@@ -599,7 +599,8 @@ function tick(){
   composer.render();
 }
 tick();
-// The scene is fully built and rendering by this point. Enable Enter here
-// instead of relying on window.load, which may already have fired while the
-// top-level Supabase await above was still pending.
-requestAnimationFrame(() => markReady());
+// The scene is fully built and the first frame is rendered by this point.
+// Enable Enter here instead of relying on window.load or requestAnimationFrame:
+// both may already have fired / be throttled while the top-level Supabase await
+// above was pending or the tab was in the background.
+markReady();
