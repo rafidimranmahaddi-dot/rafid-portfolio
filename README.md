@@ -93,7 +93,7 @@ replace `.portrait-frame` with your own image when ready.
 3. In the repository: **Settings → Pages → Build and deployment → Source**,
    choose **GitHub Actions**.
 4. The included workflow deploys on every push to `main`.
-5. Your site will be at `https://YOUR-USERNAME.github.io/YOUR-REPO/`.
+5. Your site will be at `https://rafidimranmahaddi-dot.github.io/rafid-portfolio/`.
 
 If you use a custom domain, add a `CNAME` file containing the domain and update
 the Open Graph URL in `index.html`.
