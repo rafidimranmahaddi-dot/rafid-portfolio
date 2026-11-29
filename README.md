@@ -1,107 +1,43 @@
-# Rafid Imran Mahaddi — Portfolio
+# Rafid Imran Mahaddi — Interactive 3D Room Portfolio
 
-An original, static portfolio site built in a minimal editorial style. It uses
-only HTML, CSS, and vanilla JavaScript — no build step and no framework.
+An original interactive 3D room portfolio inspired by immersive room-style portfolios, built for **Rafid Imran Mahaddi**. It uses Three.js for the 3D scene and plain HTML/CSS/JS for the UI overlays.
 
-## Stack
+## What’s in it
 
-- Static HTML/CSS/JS
-- Google Fonts: Instrument Serif, Inter, DM Mono
-- Canvas-generated hero flow field
-- Scroll reveals, magnetic buttons, custom cursor, marquee
-- Responsive down to small phones
-- Respects `prefers-reduced-motion`
+- **3D room scene** — desk, monitor, window/city glow, shelf, lights, and decorative accents built with Three.js primitives.
+- **Interactive markers + menu** — open Projects, Experience, About, and Contact panels.
+- **Loading/enter screen** — “Loading the room” intro with Enter room / View simple version.
+- **Overlay panels** — editable placeholder content for Rafid’s projects, experience, about, and contact.
+- **Responsive fallback** — simple flat version for non-WebGL or “View simple version”.
+- **Static deploy** — no build step; GitHub Actions workflow deploys to GitHub Pages.
 
-## Structure
+## Personal details
 
-```text
-.
-├── index.html
-├── 404.html
-├── styles.css
-├── main.js
-├── assets/
-│   └── favicon.svg
-├── .github/workflows/deploy.yml
-└── .nojekyll
-```
+- Name: Rafid Imran Mahaddi
+- Email: rafidimranmahaddi@gmail.com
+- Facebook: https://www.facebook.com/profile.php?id=61583273601719
 
-## Preview locally
-
-From this folder:
+## Run locally
 
 ```powershell
-npx serve .
+npx serve . -l 4173
+# then open http://127.0.0.1:4173/
 ```
-
-Or with Python:
-
-```powershell
-python -m http.server 4173
-```
-
-Then open `http://localhost:4173`.
 
 ## Customize
 
-### Name, email, Facebook
+- `index.html` — panel content, text, links, section copy.
+- `styles.css` — palette, HUD/panel styling, responsive behavior.
+- `main.js` — Three.js scene, lights, objects, markers, camera, interactions.
 
-- `index.html` — wordmark, hero title, contact email, Facebook link, footer
-- `index.html` — `<meta>` title/description and Open Graph tags
+## Deploy
 
-### Projects
+Push to `main`; `.github/workflows/deploy.yml` deploys to GitHub Pages.
 
-Replace the four `<article class="project">` blocks in `index.html`.
-Each card has a `data-tone` attribute (`shell`, `olive`, `nude`, `ink`) that
-controls its generated gradient artwork. Swap in real images later by replacing
-`.project-visual` content with an `<img>` or `<video>`.
-
-### Colors
-
-Edit the tokens at the top of `styles.css`:
-
-```css
-:root {
-  --bg: #dfdfe3;      /* Pewter */
-  --shell: #f1a17e;   /* Scallop Seashell */
-  --olive: #a3aa5a;   /* Olive Green */
-  --nude: #e7b46a;    /* Nude */
-  --ink: #121211;
-  --paper: #f2f0ea;
-}
-```
-
-### About / services
-
-Edit the `#about` section in `index.html`. The portrait is a CSS placeholder —
-replace `.portrait-frame` with your own image when ready.
-
-## Deploy to GitHub Pages
-
-1. Create a new GitHub repository, for example `rafid-portfolio`.
-2. From this folder:
-
-   ```powershell
-   git init
-   git add .
-   git commit -m "Initial portfolio"
-   git branch -M main
-   git remote add origin https://github.com/YOUR-USERNAME/YOUR-REPO.git
-   git push -u origin main
-   ```
-
-3. In the repository: **Settings → Pages → Build and deployment → Source**,
-   choose **GitHub Actions**.
-4. The included workflow deploys on every push to `main`.
-5. Your site will be at `https://rafidimranmahaddi-dot.github.io/rafid-portfolio/`.
-
-If you use a custom domain, add a `CNAME` file containing the domain and update
-the Open Graph URL in `index.html`.
+Live URL (current repo): https://rafidimranmahaddi-dot.github.io/rafid-portfolio/
 
 ## Notes
 
-- The contact form is intentionally absent: GitHub Pages cannot process forms.
-  The email link and copy button are the contact actions for now.
-- All visuals are generated with CSS/canvas. No third-party images, videos, or
-  commercial fonts are bundled.
-- The code is original and can be reused for this portfolio.
+- This is an **original implementation inspired by** the reference style, not a copy of any site’s code/assets.
+- 3D assets are procedural primitives (no external model files required).
+- For best visual quality, add custom GLB models, baked textures, and postprocessing later.

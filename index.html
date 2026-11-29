@@ -3,273 +3,134 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Rafid Imran Mahaddi — Designer &amp; Creative Developer</title>
-  <meta name="description" content="Portfolio of Rafid Imran Mahaddi — designer and creative developer crafting thoughtful websites, interfaces, and motion." />
-  <meta name="theme-color" content="#dfdfe3" />
-  <meta name="robots" content="index, follow" />
-
+  <title>Rafid Imran Mahaddi — Interactive Portfolio</title>
+  <meta name="description" content="An interactive 3D portfolio by Rafid Imran Mahaddi." />
+  <meta name="theme-color" content="#111110" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="Rafid Imran Mahaddi — Designer &amp; Creative Developer" />
-  <meta property="og:description" content="Designer and creative developer crafting thoughtful websites, interfaces, and motion." />
-  <meta property="og:url" content="https://rafidimranmahaddi.github.io/" />
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Rafid Imran Mahaddi — Designer &amp; Creative Developer" />
-  <meta name="twitter:description" content="Designer and creative developer crafting thoughtful websites, interfaces, and motion." />
-
+  <meta property="og:title" content="Rafid Imran Mahaddi — Interactive Portfolio" />
+  <meta property="og:description" content="An interactive 3D portfolio by Rafid Imran Mahaddi." />
+  <meta property="og:url" content="https://rafidimranmahaddi-dot.github.io/rafid-portfolio/" />
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
-  <script src="main.js" defer></script>
-  <noscript>
-    <style>
-      .loader { display: none !important; }
-      body:not(.loaded) { overflow: auto !important; }
-      .reveal { opacity: 1 !important; transform: none !important; }
-    </style>
-  </noscript>
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+  </script>
+  <script type="module" src="main.js"></script>
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to content</a>
+  <a class="skip-link" href="#flat-fallback">Skip to content</a>
 
-  <div class="grain" aria-hidden="true"></div>
-  <div class="cursor is-hidden" aria-hidden="true"><span class="cursor-dot"></span></div>
-  <div class="scroll-progress" aria-hidden="true"></div>
-  <div class="loader" aria-hidden="true"><span class="loader-mark">RIM</span></div>
-
-  <header class="site-header" id="top">
-    <a class="wordmark" href="#top" aria-label="Rafid Imran Mahaddi — home">
-      <span>Rafid</span>
-      <span class="wordmark-alt">Imran</span>
-    </a>
-
-    <nav class="nav" aria-label="Main navigation">
-      <a href="#work">Work<span>,</span></a>
-      <a href="#about">About<span>,</span></a>
-      <a href="#contact">Contact</a>
-    </nav>
-
-    <a class="status" href="#contact">
-      <i aria-hidden="true"></i>
-      <span>Available for work</span>
-    </a>
-  </header>
-
-  <main id="main">
-    <section class="hero" aria-labelledby="hero-title">
-      <canvas id="hero-canvas" aria-hidden="true"></canvas>
-
-      <div class="hero-inner">
-        <p class="eyebrow hero-eyebrow">Portfolio — 2026</p>
-
-        <h1 class="hero-title" id="hero-title">
-          <span class="hero-line"><span>Rafid</span></span>
-          <span class="hero-line hero-line-last"><span>Imran <em>Mahaddi</em></span></span>
-        </h1>
-
-        <div class="hero-bottom">
-          <p class="hero-copy">
-            Designer &amp; creative developer shaping clear, expressive digital
-            experiences across web, interface, and motion.
-          </p>
-
-          <div class="hero-actions">
-            <a class="btn btn-solid magnetic" href="#work">
-              <span>View selected work</span>
-              <span class="btn-arrow" aria-hidden="true">↘</span>
-            </a>
-            <a class="btn btn-ghost magnetic" href="#contact">Get in touch</a>
-          </div>
-        </div>
+  <div class="loading-screen" id="loading-screen">
+    <div class="loading-inner">
+      <p class="loading-kicker">2026 / Interactive Portfolio</p>
+      <h1 class="loading-name">Rafid Imran <em>Mahaddi</em></h1>
+      <p class="loading-sub" id="loading-sub">Loading scene</p>
+      <div class="loading-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="loading-bar-fill" id="loading-bar-fill"></div></div>
+      <p class="loading-pct" id="loading-pct">0%</p>
+      <div class="loading-actions">
+        <button class="enter-btn enter-primary" id="enter-btn" disabled>Enter</button>
+        <button class="enter-btn enter-ghost" id="enter-flat">Simple version</button>
       </div>
+      <p class="loading-note">Left drag rotate · Right drag pan · Scroll zoom · Click objects to interact</p>
+    </div>
+  </div>
 
-      <div class="hero-badge" aria-hidden="true">
-        <svg viewBox="0 0 120 120" role="presentation">
-          <defs>
-            <path id="badge-circle" d="M60,60 m-44,0 a44,44 0 1,1 88,0 a44,44 0 1,1 -88,0" />
-          </defs>
-          <text>
-            <textPath href="#badge-circle" startOffset="0%">
-              OPEN FOR FREELANCE • OPEN FOR FREELANCE •
-            </textPath>
-          </text>
-        </svg>
-        <span class="badge-core"></span>
+  <canvas id="room-canvas" aria-label="Interactive 3D portfolio scene"></canvas>
+
+  <div class="hud" id="hud" aria-hidden="true">
+    <header class="hud-top">
+      <div class="brand">
+        <span class="brand-name">Rafid Imran Mahaddi</span>
+        <span class="brand-role">Designer &amp; Creative Developer</span>
       </div>
-
-      <a class="scroll-cue" href="#work">
-        <span>Scroll to explore</span>
-        <i aria-hidden="true"></i>
-      </a>
-    </section>
-
-    <div class="marquee" aria-hidden="true">
-      <div class="marquee-track">
-        <span>Web design</span><b>✳</b>
-        <span>Motion</span><b>✳</b>
-        <span>Art direction</span><b>✳</b>
-        <span>Development</span><b>✳</b>
-        <span>Web design</span><b>✳</b>
-        <span>Motion</span><b>✳</b>
-        <span>Art direction</span><b>✳</b>
-        <span>Development</span><b>✳</b>
+      <nav class="hud-nav" aria-label="Sections">
+        <button class="nav-btn" data-panel="projects"><span>01</span>Projects</button>
+        <button class="nav-btn" data-panel="experience"><span>02</span>Experience</button>
+        <button class="nav-btn" data-panel="about"><span>03</span>About</button>
+        <button class="nav-btn" data-panel="contact"><span>04</span>Contact</button>
+      </nav>
+      <div class="hud-right">
+        <button class="icon-btn" id="sound-btn" aria-label="Toggle sound effects" title="Sound effects">SFX</button>
+        <button class="icon-btn" id="quality-btn" aria-label="Toggle quality" title="Quality">HQ</button>
       </div>
+    </header>
+
+    <div class="hud-left">
+      <div class="hud-box"><span class="hud-label">Interactions</span><span class="hud-value" id="interaction-count">0 / 8</span></div>
+      <div class="hud-box hud-box-small"><span class="hud-label">Last</span><span class="hud-value" id="last-interaction">—</span></div>
     </div>
 
-    <section class="section work" id="work" aria-labelledby="work-title">
-      <div class="section-head">
-        <span class="section-index">01</span>
-        <h2 id="work-title">Selected work</h2>
-        <p class="section-note">A small selection of recent projects.<br />Full case studies are on the way.</p>
+    <div class="hud-hint" id="hud-hint">
+      <span class="hint-dot"></span>
+      <span>Drag to look around · Click glowing markers</span>
+    </div>
+  </div>
+
+  <div class="panel-backdrop" id="panel-backdrop"></div>
+
+  <aside class="panel" id="panel-projects" role="dialog" aria-modal="false" aria-labelledby="projects-title" hidden>
+    <div class="panel-head"><p class="panel-kicker">01 / Selected work</p><h2 id="projects-title">Projects</h2><button class="panel-close" data-close aria-label="Close">✕</button></div>
+    <div class="panel-body">
+      <p class="panel-intro">Placeholder projects — replace with your real work when ready.</p>
+      <div class="card-list">
+        <article class="info-card"><div class="card-meta"><span class="card-tag">Web Design</span><span class="card-year">2026</span></div><h3>Project One</h3><p>A brand and website concept with clear typography and warm color.</p><div class="card-chips"><span>Identity</span><span>UI</span><span>Frontend</span></div></article>
+        <article class="info-card"><div class="card-meta"><span class="card-tag">Interface</span><span class="card-year">2026</span></div><h3>Project Two</h3><p>A product interface exploring hierarchy, responsiveness, and interaction.</p><div class="card-chips"><span>UX</span><span>System</span><span>Prototype</span></div></article>
+        <article class="info-card"><div class="card-meta"><span class="card-tag">Motion</span><span class="card-year">2026</span></div><h3>Project Three</h3><p>A landing page motion study — transitions that guide attention.</p><div class="card-chips"><span>Animation</span><span>Web</span></div></article>
       </div>
+    </div>
+  </aside>
 
-      <div class="work-grid">
-        <article class="project reveal" data-tone="shell">
-          <div class="project-visual">
-            <span class="project-number">01</span>
-            <span class="project-mark">A</span>
-            <span class="project-soon">Case study soon</span>
-            <span class="project-arrow" aria-hidden="true">↗</span>
-          </div>
-          <div class="project-info">
-            <h3>Project One</h3>
-            <p>Brand &amp; website</p>
-            <span>2026</span>
-          </div>
-        </article>
-
-        <article class="project reveal" data-tone="olive">
-          <div class="project-visual">
-            <span class="project-number">02</span>
-            <span class="project-mark">B</span>
-            <span class="project-soon">Case study soon</span>
-            <span class="project-arrow" aria-hidden="true">↗</span>
-          </div>
-          <div class="project-info">
-            <h3>Project Two</h3>
-            <p>Motion identity</p>
-            <span>2026</span>
-          </div>
-        </article>
-
-        <article class="project reveal" data-tone="nude">
-          <div class="project-visual">
-            <span class="project-number">03</span>
-            <span class="project-mark">C</span>
-            <span class="project-soon">Case study soon</span>
-            <span class="project-arrow" aria-hidden="true">↗</span>
-          </div>
-          <div class="project-info">
-            <h3>Project Three</h3>
-            <p>Product interface</p>
-            <span>2026</span>
-          </div>
-        </article>
-
-        <article class="project reveal" data-tone="ink">
-          <div class="project-visual">
-            <span class="project-number">04</span>
-            <span class="project-mark">D</span>
-            <span class="project-soon">Case study soon</span>
-            <span class="project-arrow" aria-hidden="true">↗</span>
-          </div>
-          <div class="project-info">
-            <h3>Project Four</h3>
-            <p>Editorial &amp; type</p>
-            <span>2026</span>
-          </div>
-        </article>
+  <aside class="panel" id="panel-experience" role="dialog" aria-modal="false" aria-labelledby="experience-title" hidden>
+    <div class="panel-head"><p class="panel-kicker">02 / Journey</p><h2 id="experience-title">Experience</h2><button class="panel-close" data-close aria-label="Close">✕</button></div>
+    <div class="panel-body">
+      <p class="panel-intro">Placeholder entries — swap with your real story.</p>
+      <div class="timeline">
+        <article class="timeline-item"><div class="timeline-date">2026 — Present</div><div class="timeline-content"><h3>Freelance Designer &amp; Developer</h3><p class="timeline-place">Independent</p><p>Designing and building web experiences with focus on clean visuals and usability.</p></div></article>
+        <article class="timeline-item"><div class="timeline-date">2025 — 2026</div><div class="timeline-content"><h3>Creative Projects</h3><p class="timeline-place">Personal work</p><p>Exploring front-end development, visual design, and interactive storytelling.</p></div></article>
+        <article class="timeline-item"><div class="timeline-date">Earlier</div><div class="timeline-content"><h3>Your next chapter</h3><p class="timeline-place">Add your story here</p><p>Add education, internship, or any experience you want visitors to see.</p></div></article>
       </div>
-    </section>
+    </div>
+  </aside>
 
-    <section class="section about" id="about" aria-labelledby="about-title">
-      <div class="section-head">
-        <span class="section-index">02</span>
-        <h2 id="about-title">About</h2>
+  <aside class="panel" id="panel-about" role="dialog" aria-modal="false" aria-labelledby="about-title" hidden>
+    <div class="panel-head"><p class="panel-kicker">03 / Profile</p><h2 id="about-title">About</h2><button class="panel-close" data-close aria-label="Close">✕</button></div>
+    <div class="panel-body">
+      <div class="about-block">
+        <p class="about-lead">I’m Rafid Imran Mahaddi — a designer and creative developer who likes making digital spaces feel clear, warm, and alive.</p>
+        <p>I care about typography that breathes, color that carries mood, and interactions that feel natural. I’m building my craft across design and front-end development, one thoughtful project at a time.</p>
       </div>
-
       <div class="about-grid">
-        <div class="about-portrait reveal">
-          <div class="portrait-frame">
-            <span class="portrait-initials">RIM</span>
-            <span class="portrait-tag">Portrait — coming soon</span>
-          </div>
-          <p class="portrait-caption">Rafid Imran Mahaddi<br />Designer &amp; creative developer</p>
-        </div>
-
-        <div class="about-copy">
-          <p class="about-lead reveal">
-            I’m Rafid — a designer and creative developer focused on clear,
-            expressive digital work.
-          </p>
-
-          <p class="reveal">
-            I move between design and code: shaping the idea, defining the
-            visual language, and building the final experience. My work leans
-            toward strong typography, generous space, and motion that explains
-            rather than decorates.
-          </p>
-
-          <div class="services reveal">
-            <div class="service">
-              <span>01</span>
-              <p>Web design</p>
-            </div>
-            <div class="service">
-              <span>02</span>
-              <p>Interface design</p>
-            </div>
-            <div class="service">
-              <span>03</span>
-              <p>Motion &amp; interaction</p>
-            </div>
-            <div class="service">
-              <span>04</span>
-              <p>Creative development</p>
-            </div>
-          </div>
-
-          <p class="about-footnote reveal">
-            Currently open to select freelance projects and collaborations.
-          </p>
-        </div>
+        <div class="about-col"><h3>What I do</h3><ul class="plain-list"><li>Web design</li><li>Interface design</li><li>Front-end development</li><li>Creative interaction</li></ul></div>
+        <div class="about-col"><h3>Currently</h3><ul class="plain-list"><li>Open to freelance work</li><li>Building new projects</li><li>Based in Bangladesh</li></ul></div>
       </div>
+    </div>
+  </aside>
+
+  <aside class="panel" id="panel-contact" role="dialog" aria-modal="false" aria-labelledby="contact-title" hidden>
+    <div class="panel-head"><p class="panel-kicker">04 / Say hello</p><h2 id="contact-title">Contact</h2><button class="panel-close" data-close aria-label="Close">✕</button></div>
+    <div class="panel-body">
+      <p class="panel-intro">Have a project, an idea, or just want to say hi? I’d love to hear from you.</p>
+      <div class="contact-links">
+        <a class="contact-row" href="mailto:rafidimranmahaddi@gmail.com"><span class="contact-label">Email</span><span class="contact-value">rafidimranmahaddi@gmail.com</span><span class="contact-arrow">↗</span></a>
+        <a class="contact-row" href="https://www.facebook.com/profile.php?id=61583273601719" target="_blank" rel="noopener noreferrer"><span class="contact-label">Facebook</span><span class="contact-value">Rafid Imran Mahaddi</span><span class="contact-arrow">↗</span></a>
+      </div>
+      <div class="contact-note"><p>Sound effects are on by default. No background music.</p></div>
+    </div>
+  </aside>
+
+  <main id="flat-fallback" class="flat-fallback">
+    <section class="flat-hero">
+      <p class="flat-kicker">Designer &amp; Creative Developer</p>
+      <h1>Rafid Imran <em>Mahaddi</em></h1>
+      <p class="flat-lead">Simple version of my interactive 3D portfolio.</p>
+      <div class="flat-actions"><a href="mailto:rafidimranmahaddi@gmail.com" class="flat-btn">Email me</a><a href="https://www.facebook.com/profile.php?id=61583273601719" target="_blank" rel="noopener noreferrer" class="flat-btn flat-btn-ghost">Facebook</a></div>
     </section>
-
-    <section class="section contact" id="contact" aria-labelledby="contact-title">
-      <div class="contact-top">
-        <span class="section-index">03</span>
-        <p class="eyebrow">Contact</p>
-      </div>
-
-      <h2 class="contact-title reveal" id="contact-title">
-        Let’s make something<br />
-        <em>worth remembering.</em>
-      </h2>
-
-      <div class="contact-actions reveal">
-        <a class="email-link" href="mailto:rafidimranmahaddi@gmail.com">
-          <span>rafidimranmahaddi@gmail.com</span>
-          <span class="email-arrow" aria-hidden="true">↗</span>
-        </a>
-
-        <div class="contact-links">
-          <a href="https://www.facebook.com/profile.php?id=61583273601719" target="_blank" rel="noopener noreferrer">
-            Facebook <span aria-hidden="true">↗</span>
-          </a>
-          <button class="copy-email" type="button" data-email="rafidimranmahaddi@gmail.com">
-            Copy email
-          </button>
-        </div>
-      </div>
-    </section>
+    <section class="flat-section"><h2>Projects</h2><p>Project placeholders — add your real work here.</p></section>
+    <section class="flat-section"><h2>About</h2><p>I’m Rafid Imran Mahaddi, a designer and creative developer based in Bangladesh.</p></section>
+    <section class="flat-section"><h2>Contact</h2><p><a href="mailto:rafidimranmahaddi@gmail.com">rafidimranmahaddi@gmail.com</a></p></section>
   </main>
-
-  <footer class="footer">
-    <p>© <span id="year">2026</span> Rafid Imran Mahaddi</p>
-    <p class="footer-mid">Independent designer &amp; developer</p>
-    <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
-  </footer>
 </body>
 </html>
