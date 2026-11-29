@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Admin — Rafid Imran Mahaddi</title>
+  <meta name="theme-color" content="#111110" />
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="admin.css" />
+  <script src="content.js"></script>
+  <script src="admin.js" defer></script>
+</head>
+<body>
+  <div class="auth-view" id="auth-view">
+    <div class="auth-card">
+      <div class="auth-mark">RIM</div>
+      <p class="eyebrow">Portfolio studio</p>
+      <h1>Admin panel</h1>
+      <p class="auth-sub" id="auth-sub">Sign in to manage your portfolio content.</p>
+
+      <div id="login-block">
+        <form class="auth-form" id="login-form">
+          <label class="field"><span>Email</span><input type="email" id="login-email" autocomplete="username" placeholder="you@example.com" required /></label>
+          <label class="field"><span>Password</span><input type="password" id="login-password" autocomplete="current-password" placeholder="••••••••" required /></label>
+          <button class="btn primary full" type="submit">Sign in</button>
+        </form>
+        <button class="link" id="show-setup" type="button">First time? Create local admin</button>
+      </div>
+
+      <div id="setup-block" hidden>
+        <form class="auth-form" id="setup-form">
+          <label class="field"><span>Admin email</span><input type="email" id="setup-email" autocomplete="username" placeholder="you@example.com" required /></label>
+          <label class="field"><span>Password</span><input type="password" id="setup-password" autocomplete="new-password" minlength="6" placeholder="At least 6 characters" required /></label>
+          <label class="field"><span>Confirm password</span><input type="password" id="setup-confirm" autocomplete="new-password" minlength="6" required /></label>
+          <button class="btn primary full" type="submit">Create admin</button>
+        </form>
+        <button class="link" id="back-to-login" type="button">Back to sign in</button>
+      </div>
+
+      <button class="link danger" id="reset-admin" type="button">Reset local admin</button>
+      <p class="auth-note">Local demo mode: credentials and content stay in this browser only. Do not use a real password you use elsewhere.</p>
+      <p class="auth-error" id="auth-error" role="alert"></p>
+    </div>
+  </div>
+
+  <div class="admin-view" id="admin-view" hidden>
+    <aside class="sidebar">
+      <div class="side-head">
+        <span class="side-mark">RIM</span>
+        <div><strong>Admin</strong><small>Rafid Imran Mahaddi</small></div>
+      </div>
+      <nav class="side-nav" id="side-nav" aria-label="Admin sections">
+        <button type="button" data-view="overview" class="active">Overview</button>
+        <button type="button" data-view="site">Site &amp; hero</button>
+        <button type="button" data-view="sections">Sections</button>
+        <button type="button" data-view="markers">3D markers</button>
+        <button type="button" data-view="projects">Projects</button>
+        <button type="button" data-view="experience">Experience</button>
+        <button type="button" data-view="about">About</button>
+        <button type="button" data-view="contact">Contact</button>
+        <button type="button" data-view="theme">Theme &amp; scene</button>
+        <button type="button" data-view="media">Media uploads</button>
+        <button type="button" data-view="data">Data &amp; backend</button>
+      </nav>
+      <div class="side-foot">
+        <a href="index.html" target="_blank" rel="noopener noreferrer">View site ↗</a>
+        <small id="side-mode">Local demo mode</small>
+      </div>
+    </aside>
+
+    <div class="admin-main">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Portfolio control</p>
+          <h1 id="topbar-title">Overview</h1>
+        </div>
+        <div class="topbar-actions">
+          <span class="status" id="save-status">All changes saved</span>
+          <button class="btn" id="save-btn" type="button">Save changes</button>
+          <button class="btn ghost" id="export-btn" type="button">Export</button>
+          <button class="btn ghost" id="logout-btn" type="button">Logout</button>
+        </div>
+      </header>
+
+      <main class="views" id="views">
+        <section class="view" id="view-overview" data-view="overview"></section>
+        <section class="view" id="view-site" data-view="site" hidden></section>
+        <section class="view" id="view-sections" data-view="sections" hidden></section>
+        <section class="view" id="view-markers" data-view="markers" hidden></section>
+        <section class="view" id="view-projects" data-view="projects" hidden></section>
+        <section class="view" id="view-experience" data-view="experience" hidden></section>
+        <section class="view" id="view-about" data-view="about" hidden></section>
+        <section class="view" id="view-contact" data-view="contact" hidden></section>
+        <section class="view" id="view-theme" data-view="theme" hidden></section>
+        <section class="view" id="view-media" data-view="media" hidden></section>
+        <section class="view" id="view-data" data-view="data" hidden></section>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <input type="file" id="import-input" accept="application/json,.json" hidden />
+</body>
+</html>
