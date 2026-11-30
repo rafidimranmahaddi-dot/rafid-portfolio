@@ -15,6 +15,13 @@
   let dirty = false;
   let remoteReady = false;
   let currentView = 'overview';
+
+  function normalizeGalleries() {
+    (draft.projects || []).forEach(project => {
+      if (!Array.isArray(project.gallery)) project.gallery = [];
+    });
+  }
+  normalizeGalleries();
   let toastTimer = null;
 
   const viewTitles = {
@@ -151,6 +158,7 @@
       draft = PC.load();
       await backend.saveContent(draft);
     }
+    normalizeGalleries();
     PC.saveContent(draft);
     media = await backend.listMedia();
     PC.saveMedia(media);
@@ -413,10 +421,54 @@
     host.append(actions);
   }
 
+  function projectImagesField(project, index) {
+    const group = el('fieldset', 'field-group span-2');
+    group.append(el('legend', '', 'Project images'));
+    const label = el('label', 'field');
+    label.append(el('span', '', 'Upload multiple images for this project'));
+    const input = el('input');
+    input.type = 'file';
+    input.multiple = true;
+    input.accept = 'image/*';
+    input.addEventListener('change', event => handleProjectImages(event, index));
+    label.append(input);
+    group.append(label);
+
+    const gallery = Array.isArray(project.gallery) ? project.gallery : [];
+    if (!gallery.length) {
+      group.append(el('p', 'field-help', 'No extra images yet. The image above is the thumbnail shown on the projects list.'));
+      return group;
+    }
+    const items = el('div', 'media-grid gallery-grid');
+    gallery.forEach((url, imageIndex) => {
+      const item = el('div', 'media-item');
+      const preview = el('div', 'media-preview');
+      const img = el('img');
+      setImageSrc(img, url);
+      img.alt = `Image ${imageIndex + 1}`;
+      preview.append(img);
+      const info = el('div', 'media-info');
+      info.append(el('p', '', `Image ${imageIndex + 1}${project.image === url ? ' · thumbnail' : ''}`));
+      const actions = el('div', 'card-actions');
+      const thumb = miniButton(project.image === url ? 'Thumbnail ✓' : 'Set thumbnail', 'gallery-thumb', 'projects', index);
+      const up = miniButton('↑', 'gallery-up', 'projects', index);
+      const down = miniButton('↓', 'gallery-down', 'projects', index);
+      const remove = miniButton('Remove', 'gallery-remove', 'projects', index);
+      [thumb, up, down, remove].forEach(button => { button.dataset.galleryIndex = String(imageIndex); });
+      remove.classList.add('delete');
+      actions.append(thumb, up, down, remove);
+      info.append(actions);
+      item.append(preview, info);
+      items.append(item);
+    });
+    group.append(items);
+    return group;
+  }
+
   function renderProjects() {
     const host = $('#view-projects');
     host.replaceChildren();
-    host.append(viewHead('Projects', 'Add, edit, reorder, or delete project cards. Use a media URL from the Uploads tab to show an image.'));
+    host.append(viewHead('Projects', 'Add, edit, reorder, or delete projects. The image field is the thumbnail; upload multiple images below to build the project gallery.'));
     const repeater = el('div', 'repeater');
     draft.projects.forEach((project, index) => {
       const card = cardShell(project.title || `Project ${index + 1}`, index, 'projects');
@@ -426,8 +478,9 @@
         field('Year', `projects.${index}.year`),
         field('Chips (comma separated)', `projects.${index}.chips`, { transform: 'chips' }),
         field('Description', `projects.${index}.description`, { type: 'textarea', wide: true, rows: 3 }),
-        field('Image URL or data URL', `projects.${index}.image`, { type: 'textarea', wide: true, rows: 2 }),
+        field('Thumbnail URL or data URL', `projects.${index}.image`, { type: 'textarea', wide: true, rows: 2 }),
       ]));
+      card.append(projectImagesField(project, index));
       repeater.append(card);
     });
     if (!draft.projects.length) repeater.append(el('div', 'empty-state', 'No projects yet. Add one below.'));
@@ -540,33 +593,49 @@
     });
   }
 
-  async function handleUpload(event) {
-    const files = [...event.target.files];
+  async function uploadFiles(files) {
     const limit = remoteMode ? 10 * 1024 * 1024 : 1.5 * 1024 * 1024;
-    let added = 0;
+    const added = [];
     for (const file of files) {
       if (file.size > limit) {
         showToast(`Skipped ${file.name}: files must be under ${remoteMode ? '10 MB' : '1.5 MB'}.`);
         continue;
       }
       try {
-        if (remoteMode) {
-          const row = await backend.uploadFile(file);
-          media.unshift(row);
-        } else {
-          const dataUrl = await readFileAsDataURL(file);
-          media.unshift({ id: uid('media'), name: file.name, type: file.type || 'application/octet-stream', size: file.size, dataUrl, createdAt: new Date().toISOString() });
-        }
-        added++;
+        const row = remoteMode
+          ? await backend.uploadFile(file)
+          : { id: uid('media'), name: file.name, type: file.type || 'application/octet-stream', size: file.size, dataUrl: await readFileAsDataURL(file), createdAt: new Date().toISOString() };
+        media.unshift(row);
+        added.push(row);
       } catch (error) {
         showToast(`Could not upload ${file.name}: ${error.message || 'unknown error'}`);
       }
     }
     PC.saveMedia(media);
+    return added;
+  }
+
+  async function handleUpload(event) {
+    const added = await uploadFiles([...event.target.files]);
     renderMedia();
     renderOverview();
-    showToast(added ? `${added} file${added > 1 ? 's' : ''} uploaded.` : 'No files uploaded.');
+    showToast(added.length ? `${added.length} file${added.length > 1 ? 's' : ''} uploaded.` : 'No files uploaded.');
     event.target.value = '';
+  }
+
+  async function handleProjectImages(event, index) {
+    const project = draft.projects[index];
+    if (!project) return;
+    if (!Array.isArray(project.gallery)) project.gallery = [];
+    const added = await uploadFiles([...event.target.files]);
+    added.forEach(row => {
+      const url = row.url || row.dataUrl;
+      if (url && project.gallery.indexOf(url) === -1) project.gallery.push(url);
+    });
+    event.target.value = '';
+    markDirty();
+    renderAll();
+    showToast(added.length ? `${added.length} image${added.length > 1 ? 's' : ''} added to this project.` : 'No images added.');
   }
 
   function renderMedia() {
@@ -701,6 +770,24 @@
       renderAll();
       return;
     }
+    if (action && action.indexOf('gallery-') === 0) {
+      const project = getCollection('projects')[index];
+      if (!project) return;
+      if (!Array.isArray(project.gallery)) project.gallery = [];
+      const imageIndex = Number(button.dataset.galleryIndex);
+      const url = project.gallery[imageIndex];
+      if (url === undefined) return;
+      if (action === 'gallery-remove') project.gallery.splice(imageIndex, 1);
+      else if (action === 'gallery-thumb') project.image = url;
+      else if (action === 'gallery-up' || action === 'gallery-down') {
+        const target = action === 'gallery-up' ? imageIndex - 1 : imageIndex + 1;
+        if (target < 0 || target >= project.gallery.length) return;
+        [project.gallery[imageIndex], project.gallery[target]] = [project.gallery[target], project.gallery[imageIndex]];
+      } else return;
+      markDirty();
+      renderAll();
+      return;
+    }
     if (action === 'up' || action === 'down') {
       const list = getCollection(collectionName);
       const target = action === 'up' ? index - 1 : index + 1;
@@ -772,7 +859,7 @@
       if (!item) return;
       draft.projects.unshift({
         id: uid('project'), tag: 'Upload', year: String(new Date().getFullYear()),
-        title: item.name.replace(/\.[^.]+$/, ''), description: '', chips: [], image: item.dataUrl || item.url || '',
+        title: item.name.replace(/\.[^.]+$/, ''), description: '', chips: [], image: item.dataUrl || item.url || '', gallery: [],
       });
       markDirty();
       renderAll();
@@ -956,6 +1043,7 @@
       const text = await file.text();
       PC.importJSON(text);
       draft = PC.load();
+      normalizeGalleries();
       media = PC.loadMedia();
       config = PC.loadConfig();
       if (remoteMode) await backend.saveContent(draft);

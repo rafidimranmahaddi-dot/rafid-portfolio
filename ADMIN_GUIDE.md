@@ -74,14 +74,14 @@ If `site-config.js` has been filled in for your project, every device picks up t
 3. Click **Save changes** in the top bar.
 4. Reload the public site to see the changes.
 
-Uploads are saved immediately. To use an upload in a project, open **Media uploads** and click **Insert as project**, or copy its URL into a project’s image field. Google Drive share links also work — the site automatically converts them to a CORS-friendly image URL, but the Drive file must be shared as **“Anyone with the link”**.
+Uploads are saved immediately. In **Projects**, the **Thumbnail URL** is the single image shown on the projects list. Use **Project images** below it to upload as many extra images as you like; each project opens its own image page from the site. You can reorder those images, remove one, or promote one to the thumbnail with **Set thumbnail**, then click **Save changes**. Google Drive share links also work — the site automatically converts them to a CORS-friendly image URL, but the Drive file must be shared as **“Anyone with the link”**.
 
 ## What you can manage
 
 - Site/hero text, name, role, meta description, email, buttons, and instructions.
 - Section navigation labels, kicker text, titles, and intros.
 - 3D marker labels, target panels, colors, and positions.
-- Projects: add, edit, reorder, delete, chips, and images.
+- Projects: add, edit, reorder, delete, chips, one thumbnail, and a multi-image gallery.
 - Experience: add, edit, reorder, delete.
 - About lead/body and both lists.
 - Contact intro, note, and any number of contact links.

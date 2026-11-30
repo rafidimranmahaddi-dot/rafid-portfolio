@@ -176,13 +176,18 @@ function hydrateDOM(data) {
     projectsHost.replaceChildren();
     data.projects.forEach(project => {
       const card = node('article', 'info-card');
+      const href = `project.html?id=${encodeURIComponent(project.id || '')}`;
       if (project.image) {
+        const link = node('a', 'card-image-link');
+        link.href = href;
+        link.setAttribute('aria-label', `View images for ${project.title || 'project'}`);
         const img = document.createElement('img');
         img.className = 'card-image';
         setImageSrc(img, project.image);
         img.alt = project.title || '';
         img.loading = 'eager';
-        card.append(img);
+        link.append(img);
+        card.append(link);
       }
       const meta = node('div', 'card-meta');
       meta.append(node('span', 'card-tag', project.tag || ''), node('span', 'card-year', project.year || ''));
@@ -192,6 +197,9 @@ function hydrateDOM(data) {
         project.chips.forEach(chip => chips.append(node('span', '', chip)));
         card.append(chips);
       }
+      const view = node('a', 'card-link', 'View images →');
+      view.href = href;
+      card.append(view);
       projectsHost.append(card);
     });
   }
@@ -771,3 +779,13 @@ tick();
 // both may already have fired / be throttled while the top-level Supabase await
 // above was pending or the tab was in the background.
 markReady();
+const requestedPanel = new URLSearchParams(location.search).get('panel');
+if (requestedPanel && panels[requestedPanel]) {
+  // Returning from a project image page: skip the loading screen so the
+  // requested panel is visible immediately.
+  loadingScreen.classList.add('is-hidden');
+  hud.classList.add('is-visible');
+  hud.setAttribute('aria-hidden', 'false');
+  state.entered = true;
+  openPanel(requestedPanel);
+}

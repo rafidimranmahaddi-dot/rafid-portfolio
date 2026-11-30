@@ -40,9 +40,9 @@
       { label: 'Contact', panel: 'contact', color: '#dfdfe3', position: { x: 1.0, y: 2.2, z: -2.8 } },
     ],
     projects: [
-      { id: 'project-1', tag: 'Web Design', year: '2026', title: 'Project One', description: 'A brand and website concept with clear typography and warm color.', chips: ['Identity', 'UI', 'Frontend'], image: '' },
-      { id: 'project-2', tag: 'Interface', year: '2026', title: 'Project Two', description: 'A product interface exploring hierarchy, responsiveness, and interaction.', chips: ['UX', 'System', 'Prototype'], image: '' },
-      { id: 'project-3', tag: 'Motion', year: '2026', title: 'Project Three', description: 'A landing page motion study — transitions that guide attention.', chips: ['Animation', 'Web'], image: '' },
+      { id: 'project-1', tag: 'Web Design', year: '2026', title: 'Project One', description: 'A brand and website concept with clear typography and warm color.', chips: ['Identity', 'UI', 'Frontend'], image: '', gallery: [] },
+      { id: 'project-2', tag: 'Interface', year: '2026', title: 'Project Two', description: 'A product interface exploring hierarchy, responsiveness, and interaction.', chips: ['UX', 'System', 'Prototype'], image: '', gallery: [] },
+      { id: 'project-3', tag: 'Motion', year: '2026', title: 'Project Three', description: 'A landing page motion study — transitions that guide attention.', chips: ['Animation', 'Web'], image: '', gallery: [] },
     ],
     experience: [
       { id: 'experience-1', date: '2026 — Present', title: 'Freelance Designer & Developer', place: 'Independent', description: 'Designing and building web experiences with focus on clean visuals and usability.' },
