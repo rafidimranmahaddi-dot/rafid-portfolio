@@ -74,7 +74,7 @@ If `site-config.js` has been filled in for your project, every device picks up t
 3. Click **Save changes** in the top bar.
 4. Reload the public site to see the changes.
 
-Uploads are saved immediately. To use an upload in a project, open **Media uploads** and click **Insert as project**, or copy its URL into a project’s image field.
+Uploads are saved immediately. To use an upload in a project, open **Media uploads** and click **Insert as project**, or copy its URL into a project’s image field. Google Drive share links also work — the site automatically converts them to a CORS-friendly image URL, but the Drive file must be shared as **“Anyone with the link”**.
 
 ## What you can manage
 

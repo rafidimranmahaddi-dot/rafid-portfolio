@@ -472,19 +472,49 @@ function drawSlide(index){
   tex.needsUpdate=true;
 }
 
+// Google Drive "share" links point to a webpage, not an image, and Drive's
+// uc?export endpoint has no CORS headers. Googleusercontent serves the same
+// public file as an image with CORS enabled, which WebGL textures require.
+function imageCandidates(src){
+  const value=String(src||'').trim();
+  if(!value) return [];
+  const urls=[];
+  const fileMatch=value.match(/drive\.google\.com\/file\/d\/([\w-]+)/i);
+  const idMatch=value.match(/[?&]id=([\w-]+)/i);
+  const id=fileMatch?fileMatch[1]:(idMatch?idMatch[1]:'');
+  if(id && /google\.com/i.test(value)){
+    urls.push(`https://lh3.googleusercontent.com/d/${id}=w1400`);
+    urls.push(`https://lh3.googleusercontent.com/d/${id}=s1400`);
+    urls.push(`https://lh3.googleusercontent.com/d/${id}`);
+  }
+  urls.push(value);
+  return urls.filter((url,index)=>urls.indexOf(url)===index);
+}
+
+function loadSlideImage(src, done){
+  const urls=imageCandidates(src);
+  let i=0;
+  const next=()=>{
+    if(i>=urls.length){ done(null); return; }
+    const img=new Image();
+    img.crossOrigin='anonymous';
+    img.onload=()=>done(img.naturalWidth?img:null);
+    img.onerror=()=>{ i++; next(); };
+    img.src=urls[i++];
+  };
+  next();
+}
+
 function windowSlideshow(){
   const d=makeCanvasTexture(1024,640,(ctx,w,h)=>{ ctx.fillStyle=content.theme.bgDeep||'#0e0e0c'; ctx.fillRect(0,0,w,h); });
   state.windowCtx=d.ctx; state.windowTexture=d.texture;
   const projects=Array.isArray(content.projects)?content.projects:[];
   state.slideImages=projects.map(()=>null);
   projects.forEach((project,i)=>{
-    const src=project&&project.image;
-    if(!src) return;
-    const img=new Image();
-    img.crossOrigin='anonymous';
-    img.onload=()=>{ state.slideImages[i]=img; if(state.slideIndex===i) drawSlide(i); };
-    img.onerror=()=>{ state.slideImages[i]=null; };
-    img.src=src;
+    loadSlideImage(project&&project.image,img=>{
+      state.slideImages[i]=img;
+      if(state.slideIndex===i) drawSlide(i);
+    });
   });
   drawSlide(0);
   return d.texture;
