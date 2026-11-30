@@ -319,6 +319,7 @@ const state = {
   windowCtx: null, windowTexture: null, slideIndex: 0, slideStart: 0, slideDrawAt: 0,
   slideProgress: 0, slideImages: [], slideProjects: [], slideFadeFrom: -1, slideFadeStart: 0,
   slideCanvasB: null, slideCtxB: null,
+  windowMeshes: [], windowFocus: false, viewTween: null, autoRotateBeforeFocus: true,
   interactions: 0,
 };
 const interactionTarget = Math.max(8, (content.markers || []).length + 8);
@@ -355,6 +356,7 @@ camera.position.set(6.2, 3.2, 6.8);
 
 const controls = new OrbitControls(camera, canvas);
 controls.target.set(0.2, 1.35, -1.2);
+const HOME_VIEW = { position: camera.position.clone(), target: controls.target.clone() };
 controls.enableDamping = true; controls.dampingFactor = 0.045;
 controls.enablePan = true;
 controls.minDistance = 3.8; controls.maxDistance = 10;
@@ -601,12 +603,15 @@ B(0.2,1.4,4,M.wall,5.4,0.4,2.2);
 C(2.2,2.2,0.03,48,new THREE.MeshStandardMaterial({color:0x282622,roughness:1}),0.5,0.015,0.8);
 const rugRing=new THREE.Mesh(new THREE.RingGeometry(1.8,1.95,48),new THREE.MeshStandardMaterial({color:PALETTE.shell,roughness:0.9,side:THREE.DoubleSide})); rugRing.rotation.x=-Math.PI/2; rugRing.position.set(0.5,0.035,0.8); scene.add(rugRing);
 // big display behind the monitor — rotating project thumbnails
-B(4,2.8,0.12,M.darkWood,0,3.1,-4.32);
+const windowFrame=B(4,2.8,0.12,M.darkWood,0,3.1,-4.32);
+windowFrame.userData.windowDisplay=true;
 const windowTex=windowSlideshow();
 const windowScreen=new THREE.Mesh(new THREE.PlaneGeometry(3.6,2.3),new THREE.MeshBasicMaterial({map:windowTex,toneMapped:false}));
 // Keep the screen clearly in front of the frame (box face sits at -4.26)
 // so the two surfaces never z-fight and flicker.
+windowScreen.userData.windowDisplay=true;
 windowScreen.position.set(0,3.1,-4.19); scene.add(windowScreen);
+state.windowMeshes=[windowFrame,windowScreen];
 // desk
 B(3.4,0.1,1.5,M.wood,0,1.02,-2.7);
 B(0.08,0.98,1.2,M.darkWood,-1.6,0.5,-2.7);
@@ -720,26 +725,121 @@ enterFlat.addEventListener('click',()=>{ SFX.click(); document.documentElement.c
 soundBtn?.addEventListener('click',()=>{ const on=SFX.toggle(); soundBtn.textContent=on?'SFX':'MUT'; soundBtn.classList.toggle('is-off',!on); addInteraction(on?'Sound on':'Sound off'); });
 qualityBtn?.addEventListener('click',()=>{ SFX.click(); const high=state.quality==='high'; state.quality=high?'low':'high'; renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,high?1:1.75)); renderer.shadowMap.enabled=!high; bloom.strength=high?Math.max(0.05,baseBloom*0.5):baseBloom; qualityBtn.textContent=high?'LQ':'HQ'; addInteraction(high?'Quality low':'Quality high'); });
 
+// ---- Big display focus toggle ----
+// Zoom in far enough to fit the whole frame in the current viewport, including
+// its border, then return to the original home camera when clicked again.
+function displayFocusView(){
+  const center=new THREE.Vector3(0,3.1,-4.19);
+  const halfH=1.4; // frame height 2.8
+  const halfW=2;   // frame width 4
+  const vFov=THREE.MathUtils.degToRad(camera.fov);
+  const distH=halfH/Math.tan(vFov/2);
+  const hFov=2*Math.atan(Math.tan(vFov/2)*camera.aspect);
+  const distW=halfW/Math.tan(hFov/2);
+  const distance=Math.max(3.9,Math.max(distH,distW)*1.12);
+  return { position:new THREE.Vector3(center.x,center.y,center.z+distance), target:center };
+}
+
+function tweenCamera(position,target,restoreAutoRotate){
+  state.viewTween={
+    fromPos:camera.position.clone(), fromTarget:controls.target.clone(),
+    toPos:position.clone(), toTarget:target.clone(),
+    start:performance.now(), duration:850, restoreAutoRotate
+  };
+  controls.enabled=false;
+  controls.autoRotate=false;
+}
+
+function toggleWindowFocus(autoRotateToRestore=controls.autoRotate){
+  if(state.viewTween) return;
+  if(!state.windowFocus){
+    state.autoRotateBeforeFocus=autoRotateToRestore;
+    state.windowFocus=true;
+    SFX.click(); addInteraction('Focus display');
+    const view=displayFocusView();
+    tweenCamera(view.position,view.target,false);
+  }else{
+    state.windowFocus=false;
+    SFX.close(); addInteraction('Back to room');
+    tweenCamera(HOME_VIEW.position,HOME_VIEW.target,state.autoRotateBeforeFocus);
+  }
+}
+
+function updateViewTween(now=performance.now()){
+  if(!state.viewTween) return;
+  const tw=state.viewTween;
+  const p=Math.min(1,(now-tw.start)/tw.duration);
+  const e=1-Math.pow(1-p,3);
+  camera.position.lerpVectors(tw.fromPos,tw.toPos,e);
+  controls.target.lerpVectors(tw.fromTarget,tw.toTarget,e);
+  camera.lookAt(controls.target);
+  if(p>=1){
+    state.viewTween=null;
+    controls.enabled=true;
+    controls.autoRotate=tw.restoreAutoRotate;
+    autoDir=1;
+    controls.update();
+  }
+}
+
 // interaction
 function updatePointer(cx,cy){ const r=canvas.getBoundingClientRect(); state.pointer.x=((cx-r.left)/r.width)*2-1; state.pointer.y=-((cy-r.top)/r.height)*2+1; }
+let pointerStart={x:0,y:0};
+let markerClickAt=0;
+let pointerAutoRotate=controls.autoRotate;
+let windowCandidate=false;
+// Capture phase runs before OrbitControls' own pointerdown handler, so we can
+// remember the auto-rotation state before a focus click switches it off.
+canvas.addEventListener('pointerdown',e=>{
+  pointerAutoRotate=controls.autoRotate;
+  windowCandidate=false;
+  if(!state.entered) return;
+  updatePointer(e.clientX,e.clientY);
+  state.raycaster.setFromCamera(state.pointer,camera);
+  windowCandidate=state.raycaster.intersectObjects(state.windowMeshes,false).length>0;
+},true);
 canvas.addEventListener('pointermove',e=>updatePointer(e.clientX,e.clientY));
-canvas.addEventListener('pointerdown',e=>{ if(!state.entered) return; updatePointer(e.clientX,e.clientY); state.raycaster.setFromCamera(state.pointer,camera); const hits=state.raycaster.intersectObjects(state.markers,true); if(hits.length){ SFX.click(); addInteraction('Marker click'); let obj=hits[0].object; while(obj&&!obj.userData.panel) obj=obj.parent; if(obj?.userData.panel) openPanel(obj.userData.panel); } });
+canvas.addEventListener('pointerdown',e=>{
+  pointerStart={x:e.clientX,y:e.clientY};
+  if(!state.entered) return;
+  updatePointer(e.clientX,e.clientY);
+  state.raycaster.setFromCamera(state.pointer,camera);
+  const hits=state.raycaster.intersectObjects(state.markers,true);
+  if(hits.length){
+    markerClickAt=performance.now();
+    SFX.click(); addInteraction('Marker click');
+    let obj=hits[0].object; while(obj&&!obj.userData.panel) obj=obj.parent;
+    if(obj?.userData.panel) openPanel(obj.userData.panel);
+  }
+});
+canvas.addEventListener('click',e=>{
+  if(!state.entered||state.viewTween) return;
+  if(Math.hypot(e.clientX-pointerStart.x,e.clientY-pointerStart.y)>6) return;
+  if(performance.now()-markerClickAt<300) return;
+  updatePointer(e.clientX,e.clientY);
+  state.raycaster.setFromCamera(state.pointer,camera);
+  if(windowCandidate && state.raycaster.intersectObjects(state.windowMeshes,false).length) toggleWindowFocus(pointerAutoRotate);
+});
 controls.addEventListener('start',()=>{ if(state.entered) addInteraction('Camera drag'); controls.autoRotate=false; },{once:false});
 
-window.addEventListener('resize',()=>{ const m=window.innerWidth<=640; const w=window.innerWidth; const h=m?Math.round(window.innerHeight*0.55):window.innerHeight; camera.aspect=w/h; camera.updateProjectionMatrix(); renderer.setSize(w,h); composer.setSize(w,h); bloom.setSize(w,h); });
+window.addEventListener('resize',()=>{ const m=window.innerWidth<=640; const w=window.innerWidth; const h=m?Math.round(window.innerHeight*0.55):window.innerHeight; camera.aspect=w/h; camera.updateProjectionMatrix(); renderer.setSize(w,h); composer.setSize(w,h); bloom.setSize(w,h); if(state.windowFocus && !state.viewTween){ const view=displayFocusView(); camera.position.copy(view.position); controls.target.copy(view.target); controls.update(); } });
 window.dispatchEvent(new Event('resize'));
 
 // animate
 function tick(){
   requestAnimationFrame(tick);
   const t=state.clock.getElapsedTime();
-  if(controls.autoRotate){
-    const az=controls.getAzimuthalAngle();
-    if(autoDir>0 && az<=AUTO_MIN+0.02) autoDir=-1;
-    else if(autoDir<0 && az>=AUTO_MAX-0.02) autoDir=1;
-    controls.autoRotateSpeed=AUTO_SPEED*autoDir;
+  if(state.viewTween){
+    updateViewTween();
+  }else{
+    if(controls.autoRotate){
+      const az=controls.getAzimuthalAngle();
+      if(autoDir>0 && az<=AUTO_MIN+0.02) autoDir=-1;
+      else if(autoDir<0 && az>=AUTO_MAX-0.02) autoDir=1;
+      controls.autoRotateSpeed=AUTO_SPEED*autoDir;
+    }
+    controls.update();
   }
-  controls.update();
   state.markers.forEach((m,i)=>{ const d=m.userData; m.position.y=d.baseY+Math.sin(t*1.5+i)*0.04; d.glow.scale.setScalar(1+Math.sin(t*2+i)*0.12); d.ring.rotation.z+=0.006; });
   const pos=state.dust.geometry.attributes.position;
   for(let i=0;i<pos.count;i++){ pos.array[i*3+1]+=0.0012; if(pos.array[i*3+1]>4.2) pos.array[i*3+1]=0.1; }
@@ -767,9 +867,10 @@ function tick(){
   if(state.entered){
     state.raycaster.setFromCamera(state.pointer,camera);
     const hits=state.raycaster.intersectObjects(state.markers,true);
-    let obj=hits.length?hits[0].object:null; while(obj&&!obj.userData.panel) obj=obj.parent;
-    canvas.style.cursor=obj?'pointer':'grab';
-    state.markers.forEach(m=>{ const a=obj===m; m.userData.core.material.emissiveIntensity=a?3.2:2.2; m.userData.glow.material.opacity=a?0.35:0.2; });
+    let markerObj=hits.length?hits[0].object:null; while(markerObj&&!markerObj.userData.panel) markerObj=markerObj.parent;
+    const windowHit=state.raycaster.intersectObjects(state.windowMeshes,false).length>0;
+    canvas.style.cursor=(markerObj||windowHit)?'pointer':'grab';
+    state.markers.forEach(m=>{ const a=markerObj===m; m.userData.core.material.emissiveIntensity=a?3.2:2.2; m.userData.glow.material.opacity=a?0.35:0.2; });
   }
   composer.render();
 }
