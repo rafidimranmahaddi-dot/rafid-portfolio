@@ -161,7 +161,7 @@ function hydrateDOM(data) {
     const btn = $(`.nav-btn[data-panel="${key}"]`);
     if (btn) {
       btn.replaceChildren();
-      btn.append(node('span', '', section.number || ''), document.createTextNode(section.navLabel || key));
+      btn.textContent = section.navLabel || key;
     }
     const kicker = $(`#${key}-kicker`);
     const title = $(`#${key}-title`);
