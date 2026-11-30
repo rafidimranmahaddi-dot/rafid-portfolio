@@ -179,9 +179,9 @@ function hydrateDOM(data) {
       if (project.image) {
         const img = document.createElement('img');
         img.className = 'card-image';
-        img.src = project.image;
+        setImageSrc(img, project.image);
         img.alt = project.title || '';
-        img.loading = 'lazy';
+        img.loading = 'eager';
         card.append(img);
       }
       const meta = node('div', 'card-meta');
@@ -489,6 +489,15 @@ function imageCandidates(src){
   }
   urls.push(value);
   return urls.filter((url,index)=>urls.indexOf(url)===index);
+}
+
+function setImageSrc(img, src){
+  const urls=imageCandidates(src);
+  if(!urls.length) return;
+  let i=0;
+  const tryNext=()=>{ if(i<urls.length) img.src=urls[i++]; };
+  img.addEventListener('error',tryNext);
+  tryNext();
 }
 
 function loadSlideImage(src, done){

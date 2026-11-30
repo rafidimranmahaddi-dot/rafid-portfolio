@@ -30,6 +30,33 @@
     return node;
   }
 
+  // Google Drive share links open a webpage, not an image. Use Google's
+  // CORS-friendly image endpoint so previews render, with fallbacks.
+  function imageCandidates(src) {
+    const value = String(src || '').trim();
+    if (!value) return [];
+    const urls = [];
+    const fileMatch = value.match(/drive\.google\.com\/file\/d\/([\w-]+)/i);
+    const idMatch = value.match(/[?&]id=([\w-]+)/i);
+    const id = fileMatch ? fileMatch[1] : (idMatch ? idMatch[1] : '');
+    if (id && /google\.com/i.test(value)) {
+      urls.push(`https://lh3.googleusercontent.com/d/${id}=w1400`);
+      urls.push(`https://lh3.googleusercontent.com/d/${id}=s1400`);
+      urls.push(`https://lh3.googleusercontent.com/d/${id}`);
+    }
+    urls.push(value);
+    return urls.filter((url, index) => urls.indexOf(url) === index);
+  }
+
+  function setImageSrc(img, src) {
+    const urls = imageCandidates(src);
+    if (!urls.length) return;
+    let i = 0;
+    const tryNext = () => { if (i < urls.length) img.src = urls[i++]; };
+    img.addEventListener('error', tryNext);
+    tryNext();
+  }
+
   function getPath(object, path) {
     return String(path).split('.').reduce((value, key) => (value === null || value === undefined ? undefined : value[key]), object);
   }
@@ -570,7 +597,7 @@
       const preview = el('div', 'media-preview');
       if (String(item.type).startsWith('image/')) {
         const img = el('img');
-        img.src = item.dataUrl || item.url || '';
+        setImageSrc(img, item.dataUrl || item.url || '');
         img.alt = item.name;
         preview.append(img);
       } else {
