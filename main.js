@@ -425,7 +425,7 @@ function screenDisplay(){
 // ---- Big window display: rotating project thumbnails ----
 const SLIDE_SECONDS = Math.max(1, Number(content.scene.slideDuration) || 5);
 // Keep the fade comfortably shorter than a slide so transitions never overlap.
-const FADE_SECONDS = Math.max(0, Math.min(Number(content.scene.slideFade ?? 0.6), SLIDE_SECONDS / 2));
+const FADE_SECONDS = Math.max(0, Math.min(Number(content.scene.slideFade ?? 0), SLIDE_SECONDS / 2));
 
 function paintSlide(ctx,index,progress){
   const w=1024,h=640;
@@ -586,7 +586,9 @@ const rugRing=new THREE.Mesh(new THREE.RingGeometry(1.8,1.95,48),new THREE.MeshS
 B(4,2.8,0.12,M.darkWood,0,3.1,-4.32);
 const windowTex=windowSlideshow();
 const windowScreen=new THREE.Mesh(new THREE.PlaneGeometry(3.6,2.3),new THREE.MeshBasicMaterial({map:windowTex,toneMapped:false}));
-windowScreen.position.set(0,3.1,-4.26); scene.add(windowScreen);
+// Keep the screen clearly in front of the frame (box face sits at -4.26)
+// so the two surfaces never z-fight and flicker.
+windowScreen.position.set(0,3.1,-4.19); scene.add(windowScreen);
 // desk
 B(3.4,0.1,1.5,M.wood,0,1.02,-2.7);
 B(0.08,0.98,1.2,M.darkWood,-1.6,0.5,-2.7);
