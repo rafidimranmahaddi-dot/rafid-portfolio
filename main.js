@@ -308,6 +308,8 @@ const state = {
   ready: false, entered: false, activePanel: null, quality: 'high',
   markers: [], raycaster: new THREE.Raycaster(), pointer: new THREE.Vector2(-2, -2),
   clock: new THREE.Clock(), dust: null, screenCanvas: null, screenCtx: null, screenTexture: null,
+  windowCtx: null, windowTexture: null, slideIndex: 0, slideStart: 0, slideDrawAt: 0,
+  slideProgress: 0, slideImages: [],
   interactions: 0,
 };
 const interactionTarget = Math.max(8, (content.markers || []).length + 8);
@@ -419,6 +421,75 @@ function screenDisplay(){
   state.screenCanvas=d.canvas; state.screenCtx=d.ctx; state.screenTexture=d.texture; return d.texture;
 }
 
+// ---- Big window display: rotating project thumbnails ----
+const SLIDE_SECONDS = Math.max(1, Number(content.scene.slideDuration) || 5);
+
+function drawSlide(index){
+  const ctx=state.windowCtx, tex=state.windowTexture;
+  if(!ctx||!tex) return;
+  const w=1024,h=640;
+  const projects=Array.isArray(content.projects)?content.projects:[];
+  const p=projects[index]||null;
+  const img=state.slideImages[index];
+
+  ctx.clearRect(0,0,w,h);
+  ctx.fillStyle=content.theme.bgDeep||'#0e0e0c'; ctx.fillRect(0,0,w,h);
+
+  if(img && img.naturalWidth){
+    const scale=Math.max(w/img.naturalWidth,h/img.naturalHeight);
+    const dw=img.naturalWidth*scale, dh=img.naturalHeight*scale;
+    ctx.drawImage(img,(w-dw)/2,(h-dh)/2,dw,dh);
+    const shade=ctx.createLinearGradient(0,h*0.4,0,h);
+    shade.addColorStop(0,'rgba(8,9,12,0)'); shade.addColorStop(1,'rgba(8,9,12,0.9)');
+    ctx.fillStyle=shade; ctx.fillRect(0,h*0.4,w,h*0.6);
+  } else {
+    ctx.globalAlpha=0.06; ctx.fillStyle=content.theme.shell||'#f1a17e';
+    for(let i=0;i<7;i++) ctx.fillRect(70+i*132,100,92,400);
+    ctx.globalAlpha=1;
+    ctx.strokeStyle='rgba(223,223,227,0.12)'; ctx.lineWidth=2; ctx.strokeRect(48,48,w-96,h-96);
+  }
+
+  ctx.fillStyle=content.theme.shell||'#f1a17e'; ctx.fillRect(48,48,150,5);
+  ctx.fillStyle='rgba(223,223,227,0.78)'; ctx.font='18px monospace'; ctx.textAlign='left';
+  ctx.fillText('SELECTED WORK',48,92);
+  ctx.textAlign='right';
+  ctx.fillText(`${String(index+1).padStart(2,'0')} / ${String(Math.max(1,projects.length)).padStart(2,'0')}`,w-48,92);
+  ctx.textAlign='left';
+
+  ctx.fillStyle=content.theme.text||'#f2f0ea'; ctx.font='bold 52px Georgia';
+  ctx.fillText(p?String(p.title||'Project').slice(0,32):'Add projects in the admin panel',48,h-152,w-96);
+  if(p){
+    ctx.fillStyle=content.theme.nude||'#e7b46a'; ctx.font='18px monospace';
+    ctx.fillText(`${String(p.tag||'')}  /  ${String(p.year||'')}`.trim(),48,h-114,w-96);
+    if(Array.isArray(p.chips)&&p.chips.length){
+      ctx.fillStyle='rgba(223,223,227,0.6)'; ctx.font='16px monospace';
+      ctx.fillText(p.chips.join('  ·  ').toUpperCase(),48,h-82,w-96);
+    }
+  }
+
+  ctx.fillStyle='rgba(223,223,227,0.18)'; ctx.fillRect(48,h-42,w-96,4);
+  ctx.fillStyle=content.theme.olive||'#a3aa5a'; ctx.fillRect(48,h-42,(w-96)*state.slideProgress,4);
+  tex.needsUpdate=true;
+}
+
+function windowSlideshow(){
+  const d=makeCanvasTexture(1024,640,(ctx,w,h)=>{ ctx.fillStyle=content.theme.bgDeep||'#0e0e0c'; ctx.fillRect(0,0,w,h); });
+  state.windowCtx=d.ctx; state.windowTexture=d.texture;
+  const projects=Array.isArray(content.projects)?content.projects:[];
+  state.slideImages=projects.map(()=>null);
+  projects.forEach((project,i)=>{
+    const src=project&&project.image;
+    if(!src) return;
+    const img=new Image();
+    img.crossOrigin='anonymous';
+    img.onload=()=>{ state.slideImages[i]=img; if(state.slideIndex===i) drawSlide(i); };
+    img.onerror=()=>{ state.slideImages[i]=null; };
+    img.src=src;
+  });
+  drawSlide(0);
+  return d.texture;
+}
+
 const M = {
   wall: new THREE.MeshStandardMaterial({map:wallTex,roughness:0.96}),
   floor: new THREE.MeshStandardMaterial({map:floorTex,roughness:0.97}),
@@ -446,11 +517,11 @@ B(0.2,1.4,4,M.wall,5.4,0.4,2.2);
 // rug
 C(2.2,2.2,0.03,48,new THREE.MeshStandardMaterial({color:0x282622,roughness:1}),0.5,0.015,0.8);
 const rugRing=new THREE.Mesh(new THREE.RingGeometry(1.8,1.95,48),new THREE.MeshStandardMaterial({color:PALETTE.shell,roughness:0.9,side:THREE.DoubleSide})); rugRing.rotation.x=-Math.PI/2; rugRing.position.set(0.5,0.035,0.8); scene.add(rugRing);
-// window
+// big display behind the monitor — rotating project thumbnails
 B(4,2.8,0.12,M.darkWood,0,3.1,-4.32);
-const pane=new THREE.Mesh(new THREE.PlaneGeometry(3.6,2.3),new THREE.MeshStandardMaterial({color:0x15202f,emissive:0x0a1020,emissiveIntensity:0.7,roughness:0.1})); pane.position.set(0,3.1,-4.26); scene.add(pane);
-for(let i=0;i<20;i++){ const bw=0.1+Math.random()*0.3,bh=0.15+Math.random()*1.0; const b=new THREE.Mesh(new THREE.PlaneGeometry(bw,bh),new THREE.MeshBasicMaterial({color:0x080c14,transparent:true,opacity:0.85})); b.position.set(-1.6+i*0.17,2.1+bh/2,-4.27); scene.add(b); }
-const moon=new THREE.Mesh(new THREE.CircleGeometry(0.14,32),new THREE.MeshBasicMaterial({color:0xfff3d8})); moon.position.set(1.2,3.8,-4.25); scene.add(moon);
+const windowTex=windowSlideshow();
+const windowScreen=new THREE.Mesh(new THREE.PlaneGeometry(3.6,2.3),new THREE.MeshBasicMaterial({map:windowTex,toneMapped:false}));
+windowScreen.position.set(0,3.1,-4.26); scene.add(windowScreen);
 // desk
 B(3.4,0.1,1.5,M.wood,0,1.02,-2.7);
 B(0.08,0.98,1.2,M.darkWood,-1.6,0.5,-2.7);
@@ -588,6 +659,16 @@ function tick(){
     state.screenCtx.fillStyle=content.theme.bgDeep || '#0f1824'; state.screenCtx.fillRect(320,424,16,20);
     if(blink){ state.screenCtx.fillStyle=content.theme.nude || '#e7b46a'; state.screenCtx.fillRect(320,424,10,16); }
     state.screenTexture.needsUpdate=true;
+  }
+  if(state.windowTexture){
+    const projects=Array.isArray(content.projects)?content.projects:[];
+    if(projects.length && t-state.slideStart>=SLIDE_SECONDS){
+      state.slideIndex=(state.slideIndex+1)%projects.length;
+      state.slideStart=t;
+      state.slideProgress=0;
+    }
+    state.slideProgress=projects.length?Math.min(1,(t-state.slideStart)/SLIDE_SECONDS):0;
+    if(t-state.slideDrawAt>0.1){ state.slideDrawAt=t; drawSlide(state.slideIndex); }
   }
   if(state.entered){
     state.raycaster.setFromCamera(state.pointer,camera);

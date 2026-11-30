@@ -489,6 +489,7 @@
       field('Fog density', 'scene.fog', { type: 'number', step: '0.001', min: '0', max: '0.2' }),
       field('Auto rotate speed', 'scene.autoRotateSpeed', { type: 'number', step: '0.05', min: '0', max: '2' }),
       field('Dust particles', 'scene.dustCount', { type: 'number', step: '1', min: '0', max: '400' }),
+      field('Screen slide seconds', 'scene.slideDuration', { type: 'number', step: '1', min: '1', max: '60' }),
     ])));
     const actions = el('div', 'row-actions');
     actions.append(rowButton('Reset palette', 'reset-theme', 'btn ghost'));

@@ -88,6 +88,7 @@
       fog: 0.028,
       autoRotateSpeed: 0.3,
       dustCount: 100,
+      slideDuration: 5,
     },
   };
 
