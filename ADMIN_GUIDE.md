@@ -74,7 +74,7 @@ If `site-config.js` has been filled in for your project, every device picks up t
 3. Click **Save changes** in the top bar.
 4. Reload the public site to see the changes.
 
-Uploads are saved immediately. In **Projects**, the **Thumbnail URL** is the single image shown on the projects list. Use **Project images** below it to upload as many extra images as you like; each project opens its own image page from the site. You can reorder those images, remove one, or promote one to the thumbnail with **Set thumbnail**, then click **Save changes**. Google Drive share links also work — the site automatically converts them to a CORS-friendly image URL, but the Drive file must be shared as **“Anyone with the link”**.
+Uploads are saved immediately. In **Projects**, the **Thumbnail URL** is the single image shown on the projects list. Under **Project images**, click **Add new image** to create a box, then paste one image URL or link into each box. You can add as many boxes as you need; each one becomes an image on that project’s own page. Use ↑ / ↓ to reorder, **Remove** to delete a box, and **Set thumbnail** to promote a link to the list thumbnail. Click **Save changes** when finished. Google Drive share links also work — the site automatically converts them to a CORS-friendly image URL, but the Drive file must be shared as **“Anyone with the link”**.
 
 ## What you can manage
 

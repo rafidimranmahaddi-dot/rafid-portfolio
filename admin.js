@@ -57,10 +57,10 @@
 
   function setImageSrc(img, src) {
     const urls = imageCandidates(src);
-    if (!urls.length) return;
+    if (!urls.length) { img.removeAttribute('src'); return; }
     let i = 0;
     const tryNext = () => { if (i < urls.length) img.src = urls[i++]; };
-    img.addEventListener('error', tryNext);
+    img.onerror = tryNext;
     tryNext();
   }
 
@@ -424,31 +424,40 @@
   function projectImagesField(project, index) {
     const group = el('fieldset', 'field-group span-2');
     group.append(el('legend', '', 'Project images'));
-    const label = el('label', 'field');
-    label.append(el('span', '', 'Upload multiple images for this project'));
-    const input = el('input');
-    input.type = 'file';
-    input.multiple = true;
-    input.accept = 'image/*';
-    input.addEventListener('change', event => handleProjectImages(event, index));
-    label.append(input);
-    group.append(label);
+    group.append(el('p', 'field-help', 'Paste one image URL or link at a time. Each box below becomes an image on this project’s page; the thumbnail field above stays as the list preview.'));
+    const add = rowButton('Add new image', 'gallery-add', 'btn ghost', 'projects');
+    add.dataset.index = String(index);
+    group.append(add);
 
     const gallery = Array.isArray(project.gallery) ? project.gallery : [];
     if (!gallery.length) {
-      group.append(el('p', 'field-help', 'No extra images yet. The image above is the thumbnail shown on the projects list.'));
+      group.append(el('p', 'field-help', 'No gallery images yet. Click “Add new image” to paste the first link.'));
       return group;
     }
+
     const items = el('div', 'media-grid gallery-grid');
     gallery.forEach((url, imageIndex) => {
       const item = el('div', 'media-item');
       const preview = el('div', 'media-preview');
       const img = el('img');
       setImageSrc(img, url);
-      img.alt = `Image ${imageIndex + 1}`;
+      img.alt = `Image ${imageIndex + 1} preview`;
       preview.append(img);
+
       const info = el('div', 'media-info');
-      info.append(el('p', '', `Image ${imageIndex + 1}${project.image === url ? ' · thumbnail' : ''}`));
+      const label = el('label', 'field');
+      label.append(el('span', '', `Image ${imageIndex + 1} URL or link`));
+      const input = el('input');
+      input.type = 'text';
+      input.placeholder = 'https://… or Google Drive share link';
+      input.value = url || '';
+      input.dataset.index = String(index);
+      input.dataset.galleryUrl = String(imageIndex);
+      input.addEventListener('input', () => setImageSrc(img, input.value));
+      label.append(input);
+      info.append(label);
+      info.append(el('p', '', project.image === url ? 'Current thumbnail' : 'Shown on this project’s page'));
+
       const actions = el('div', 'card-actions');
       const thumb = miniButton(project.image === url ? 'Thumbnail ✓' : 'Set thumbnail', 'gallery-thumb', 'projects', index);
       const up = miniButton('↑', 'gallery-up', 'projects', index);
@@ -468,7 +477,7 @@
   function renderProjects() {
     const host = $('#view-projects');
     host.replaceChildren();
-    host.append(viewHead('Projects', 'Add, edit, reorder, or delete projects. The image field is the thumbnail; upload multiple images below to build the project gallery.'));
+    host.append(viewHead('Projects', 'Add, edit, reorder, or delete projects. The image field is the thumbnail; use “Add new image” below to paste one image link at a time.'));
     const repeater = el('div', 'repeater');
     draft.projects.forEach((project, index) => {
       const card = cardShell(project.title || `Project ${index + 1}`, index, 'projects');
@@ -623,21 +632,6 @@
     event.target.value = '';
   }
 
-  async function handleProjectImages(event, index) {
-    const project = draft.projects[index];
-    if (!project) return;
-    if (!Array.isArray(project.gallery)) project.gallery = [];
-    const added = await uploadFiles([...event.target.files]);
-    added.forEach(row => {
-      const url = row.url || row.dataUrl;
-      if (url && project.gallery.indexOf(url) === -1) project.gallery.push(url);
-    });
-    event.target.value = '';
-    markDirty();
-    renderAll();
-    showToast(added.length ? `${added.length} image${added.length > 1 ? 's' : ''} added to this project.` : 'No images added.');
-  }
-
   function renderMedia() {
     const host = $('#view-media');
     host.replaceChildren();
@@ -770,6 +764,18 @@
       renderAll();
       return;
     }
+    if (action === 'gallery-add') {
+      const project = getCollection('projects')[index];
+      if (!project) return;
+      if (!Array.isArray(project.gallery)) project.gallery = [];
+      project.gallery.push('');
+      markDirty();
+      renderAll();
+      const inputs = [...document.querySelectorAll('input[data-gallery-url]')];
+      const addedInput = inputs.find(input => Number(input.dataset.index) === index && Number(input.dataset.galleryUrl) === project.gallery.length - 1);
+      if (addedInput) { addedInput.focus(); addedInput.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+      return;
+    }
     if (action && action.indexOf('gallery-') === 0) {
       const project = getCollection('projects')[index];
       if (!project) return;
@@ -777,8 +783,12 @@
       const imageIndex = Number(button.dataset.galleryIndex);
       const url = project.gallery[imageIndex];
       if (url === undefined) return;
+      const cleanUrl = String(url).trim();
       if (action === 'gallery-remove') project.gallery.splice(imageIndex, 1);
-      else if (action === 'gallery-thumb') project.image = url;
+      else if (action === 'gallery-thumb') {
+        if (!cleanUrl) { showToast('Paste an image link before setting it as the thumbnail.'); return; }
+        project.image = cleanUrl;
+      }
       else if (action === 'gallery-up' || action === 'gallery-down') {
         const target = action === 'gallery-up' ? imageIndex - 1 : imageIndex + 1;
         if (target < 0 || target >= project.gallery.length) return;
@@ -897,6 +907,16 @@
 
   function handleInput(event) {
     const target = event.target;
+    if (target.dataset.galleryUrl !== undefined) {
+      const projectIndex = Number(target.dataset.index);
+      const imageIndex = Number(target.dataset.galleryUrl);
+      const project = (draft.projects || [])[projectIndex];
+      if (!project) return;
+      if (!Array.isArray(project.gallery)) project.gallery = [];
+      project.gallery[imageIndex] = target.value;
+      markDirty();
+      return;
+    }
     if (target.dataset.path !== undefined) {
       let value = target.value;
       if (target.type === 'checkbox') value = target.checked;
