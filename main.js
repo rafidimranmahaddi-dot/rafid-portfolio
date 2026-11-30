@@ -576,7 +576,9 @@ function S(r,s,m,x,y,z){ return add(new THREE.Mesh(new THREE.SphereGeometry(r,s,
 // ---- build scene ----
 B(14,0.3,12,M.floor,0,-0.15,0);
 B(14,6,0.2,M.wall,0,2.7,-4.4);
-B(0.2,6,12,M.wall,-5.4,2.7,0);
+// Both side walls: full-height at the back, then a low half wall at the front.
+B(0.2,6,5,M.wall,-5.4,2.7,-2.1);
+B(0.2,1.4,4,M.wall,-5.4,0.4,2.2);
 B(0.2,6,5,M.wall,5.4,2.7,-2.1);
 B(0.2,1.4,4,M.wall,5.4,0.4,2.2);
 // rug
