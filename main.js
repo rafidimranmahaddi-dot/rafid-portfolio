@@ -356,8 +356,12 @@ controls.rotateSpeed = 0.5;
 controls.autoRotate = true;
 const AUTO_SPEED = Math.abs(Number(content.scene.autoRotateSpeed) || 0.3);
 controls.autoRotateSpeed = AUTO_SPEED;
-// Sway back and forth between the azimuth limits instead of rotating forever
-// in one direction. Positive speed lowers the azimuth, negative raises it.
+// Automatic sway uses only the middle 60% of the viewing range; manual drag
+// can still go all the way. Positive speed lowers the azimuth, negative raises it.
+const autoMid = (controls.minAzimuthAngle + controls.maxAzimuthAngle) / 2;
+const autoHalf = (controls.maxAzimuthAngle - controls.minAzimuthAngle) * 0.3;
+const AUTO_MIN = autoMid - autoHalf;
+const AUTO_MAX = autoMid + autoHalf;
 let autoDir = 1;
 
 const baseBloom = Number(content.scene.bloom) || 0.25;
@@ -723,8 +727,8 @@ function tick(){
   const t=state.clock.getElapsedTime();
   if(controls.autoRotate){
     const az=controls.getAzimuthalAngle();
-    if(autoDir>0 && az<=controls.minAzimuthAngle+0.02) autoDir=-1;
-    else if(autoDir<0 && az>=controls.maxAzimuthAngle-0.02) autoDir=1;
+    if(autoDir>0 && az<=AUTO_MIN+0.02) autoDir=-1;
+    else if(autoDir<0 && az>=AUTO_MAX-0.02) autoDir=1;
     controls.autoRotateSpeed=AUTO_SPEED*autoDir;
   }
   controls.update();
