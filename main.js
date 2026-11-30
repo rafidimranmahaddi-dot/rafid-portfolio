@@ -309,8 +309,8 @@ const state = {
   markers: [], raycaster: new THREE.Raycaster(), pointer: new THREE.Vector2(-2, -2),
   clock: new THREE.Clock(), dust: null, screenCanvas: null, screenCtx: null, screenTexture: null,
   windowCtx: null, windowTexture: null, slideIndex: 0, slideStart: 0, slideDrawAt: 0,
-  slideProgress: 0, slideImages: [], slideFadeFrom: -1, slideFadeStart: 0,
-  slideCanvasA: null, slideCtxA: null, slideCanvasB: null, slideCtxB: null,
+  slideProgress: 0, slideImages: [], slideProjects: [], slideFadeFrom: -1, slideFadeStart: 0,
+  slideCanvasB: null, slideCtxB: null,
   interactions: 0,
 };
 const interactionTarget = Math.max(8, (content.markers || []).length + 8);
@@ -429,7 +429,7 @@ const FADE_SECONDS = Math.max(0, Math.min(Number(content.scene.slideFade ?? 0.6)
 
 function paintSlide(ctx,index,progress){
   const w=1024,h=640;
-  const projects=Array.isArray(content.projects)?content.projects:[];
+  const projects=Array.isArray(state.slideProjects)?state.slideProjects:[];
   const p=projects[index]||null;
   const img=state.slideImages[index];
 
@@ -473,23 +473,22 @@ function paintSlide(ctx,index,progress){
   ctx.fillStyle=content.theme.olive||'#a3aa5a'; ctx.fillRect(48,h-42,(w-96)*progress,4);
 }
 
-// Composite the outgoing and incoming slides so one dissolves into the next.
+// Paint the outgoing slide as an opaque base, then dissolve the incoming one
+// over it. Keeping the canvas fully opaque avoids dark pulsing / flicker.
 function drawSlide(now){
   const ctx=state.windowCtx, tex=state.windowTexture;
   if(!ctx||!tex) return;
   const fading=state.slideFadeFrom>=0 && FADE_SECONDS>0;
   const mix=fading?Math.min(1,(now-state.slideFadeStart)/FADE_SECONDS):1;
+  const showFade=fading && mix<1;
   ctx.globalAlpha=1;
-  ctx.clearRect(0,0,1024,640);
-  if(fading && mix<1){
-    paintSlide(state.slideCtxA,state.slideFadeFrom,1);
-    ctx.globalAlpha=1-mix;
-    ctx.drawImage(state.slideCanvasA,0,0);
+  paintSlide(ctx,showFade?state.slideFadeFrom:state.slideIndex,showFade?1:state.slideProgress);
+  if(showFade){
+    paintSlide(state.slideCtxB,state.slideIndex,state.slideProgress);
+    ctx.globalAlpha=mix;
+    ctx.drawImage(state.slideCanvasB,0,0);
+    ctx.globalAlpha=1;
   }
-  paintSlide(state.slideCtxB,state.slideIndex,state.slideProgress);
-  ctx.globalAlpha=fading?mix:1;
-  ctx.drawImage(state.slideCanvasB,0,0);
-  ctx.globalAlpha=1;
   tex.needsUpdate=true;
 }
 
@@ -539,10 +538,12 @@ function windowSlideshow(){
   const d=makeCanvasTexture(1024,640,(ctx,w,h)=>{ ctx.fillStyle=content.theme.bgDeep||'#0e0e0c'; ctx.fillRect(0,0,w,h); });
   state.windowCtx=d.ctx; state.windowTexture=d.texture;
   const layer=()=>{ const c=document.createElement('canvas'); c.width=1024; c.height=640; return {canvas:c,ctx:c.getContext('2d')}; };
-  const a=layer(), b=layer();
-  state.slideCanvasA=a.canvas; state.slideCtxA=a.ctx;
+  const b=layer();
   state.slideCanvasB=b.canvas; state.slideCtxB=b.ctx;
-  const projects=Array.isArray(content.projects)?content.projects:[];
+  const all=Array.isArray(content.projects)?content.projects:[];
+  // Only cycle real thumbnails — an empty image would flash a blank title card.
+  const projects=all.filter(p=>p && String(p.image||'').trim());
+  state.slideProjects=projects;
   state.slideImages=projects.map(()=>null);
   projects.forEach((project,i)=>{
     loadSlideImage(project&&project.image,img=>{
@@ -725,7 +726,7 @@ function tick(){
     state.screenTexture.needsUpdate=true;
   }
   if(state.windowTexture){
-    const projects=Array.isArray(content.projects)?content.projects:[];
+    const projects=Array.isArray(state.slideProjects)?state.slideProjects:[];
     if(projects.length && t-state.slideStart>=SLIDE_SECONDS){
       if(projects.length>1 && FADE_SECONDS>0){ state.slideFadeFrom=state.slideIndex; state.slideFadeStart=t; }
       state.slideIndex=(state.slideIndex+1)%projects.length;
