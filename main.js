@@ -309,7 +309,8 @@ const state = {
   markers: [], raycaster: new THREE.Raycaster(), pointer: new THREE.Vector2(-2, -2),
   clock: new THREE.Clock(), dust: null, screenCanvas: null, screenCtx: null, screenTexture: null,
   windowCtx: null, windowTexture: null, slideIndex: 0, slideStart: 0, slideDrawAt: 0,
-  slideProgress: 0, slideImages: [],
+  slideProgress: 0, slideImages: [], slideFadeFrom: -1, slideFadeStart: 0,
+  slideCanvasA: null, slideCtxA: null, slideCanvasB: null, slideCtxB: null,
   interactions: 0,
 };
 const interactionTarget = Math.max(8, (content.markers || []).length + 8);
@@ -423,15 +424,16 @@ function screenDisplay(){
 
 // ---- Big window display: rotating project thumbnails ----
 const SLIDE_SECONDS = Math.max(1, Number(content.scene.slideDuration) || 5);
+// Keep the fade comfortably shorter than a slide so transitions never overlap.
+const FADE_SECONDS = Math.max(0, Math.min(Number(content.scene.slideFade ?? 0.6), SLIDE_SECONDS / 2));
 
-function drawSlide(index){
-  const ctx=state.windowCtx, tex=state.windowTexture;
-  if(!ctx||!tex) return;
+function paintSlide(ctx,index,progress){
   const w=1024,h=640;
   const projects=Array.isArray(content.projects)?content.projects:[];
   const p=projects[index]||null;
   const img=state.slideImages[index];
 
+  ctx.globalAlpha=1;
   ctx.clearRect(0,0,w,h);
   ctx.fillStyle=content.theme.bgDeep||'#0e0e0c'; ctx.fillRect(0,0,w,h);
 
@@ -468,7 +470,26 @@ function drawSlide(index){
   }
 
   ctx.fillStyle='rgba(223,223,227,0.18)'; ctx.fillRect(48,h-42,w-96,4);
-  ctx.fillStyle=content.theme.olive||'#a3aa5a'; ctx.fillRect(48,h-42,(w-96)*state.slideProgress,4);
+  ctx.fillStyle=content.theme.olive||'#a3aa5a'; ctx.fillRect(48,h-42,(w-96)*progress,4);
+}
+
+// Composite the outgoing and incoming slides so one dissolves into the next.
+function drawSlide(now){
+  const ctx=state.windowCtx, tex=state.windowTexture;
+  if(!ctx||!tex) return;
+  const fading=state.slideFadeFrom>=0 && FADE_SECONDS>0;
+  const mix=fading?Math.min(1,(now-state.slideFadeStart)/FADE_SECONDS):1;
+  ctx.globalAlpha=1;
+  ctx.clearRect(0,0,1024,640);
+  if(fading && mix<1){
+    paintSlide(state.slideCtxA,state.slideFadeFrom,1);
+    ctx.globalAlpha=1-mix;
+    ctx.drawImage(state.slideCanvasA,0,0);
+  }
+  paintSlide(state.slideCtxB,state.slideIndex,state.slideProgress);
+  ctx.globalAlpha=fading?mix:1;
+  ctx.drawImage(state.slideCanvasB,0,0);
+  ctx.globalAlpha=1;
   tex.needsUpdate=true;
 }
 
@@ -517,12 +538,16 @@ function loadSlideImage(src, done){
 function windowSlideshow(){
   const d=makeCanvasTexture(1024,640,(ctx,w,h)=>{ ctx.fillStyle=content.theme.bgDeep||'#0e0e0c'; ctx.fillRect(0,0,w,h); });
   state.windowCtx=d.ctx; state.windowTexture=d.texture;
+  const layer=()=>{ const c=document.createElement('canvas'); c.width=1024; c.height=640; return {canvas:c,ctx:c.getContext('2d')}; };
+  const a=layer(), b=layer();
+  state.slideCanvasA=a.canvas; state.slideCtxA=a.ctx;
+  state.slideCanvasB=b.canvas; state.slideCtxB=b.ctx;
   const projects=Array.isArray(content.projects)?content.projects:[];
   state.slideImages=projects.map(()=>null);
   projects.forEach((project,i)=>{
     loadSlideImage(project&&project.image,img=>{
       state.slideImages[i]=img;
-      if(state.slideIndex===i) drawSlide(i);
+      if(state.slideIndex===i) drawSlide(state.clock.getElapsedTime());
     });
   });
   drawSlide(0);
@@ -702,12 +727,15 @@ function tick(){
   if(state.windowTexture){
     const projects=Array.isArray(content.projects)?content.projects:[];
     if(projects.length && t-state.slideStart>=SLIDE_SECONDS){
+      if(projects.length>1 && FADE_SECONDS>0){ state.slideFadeFrom=state.slideIndex; state.slideFadeStart=t; }
       state.slideIndex=(state.slideIndex+1)%projects.length;
       state.slideStart=t;
       state.slideProgress=0;
     }
     state.slideProgress=projects.length?Math.min(1,(t-state.slideStart)/SLIDE_SECONDS):0;
-    if(t-state.slideDrawAt>0.1){ state.slideDrawAt=t; drawSlide(state.slideIndex); }
+    const fading=state.slideFadeFrom>=0 && t-state.slideFadeStart<FADE_SECONDS;
+    if(t-state.slideDrawAt>(fading?0.03:0.1)){ state.slideDrawAt=t; drawSlide(t); }
+    if(state.slideFadeFrom>=0 && t-state.slideFadeStart>=FADE_SECONDS) state.slideFadeFrom=-1;
   }
   if(state.entered){
     state.raycaster.setFromCamera(state.pointer,camera);

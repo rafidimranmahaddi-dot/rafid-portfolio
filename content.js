@@ -89,6 +89,7 @@
       autoRotateSpeed: 0.3,
       dustCount: 100,
       slideDuration: 5,
+      slideFade: 0.6,
     },
   };
 
