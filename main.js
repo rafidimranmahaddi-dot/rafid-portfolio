@@ -354,7 +354,11 @@ controls.maxPolarAngle = Math.PI * 0.55; controls.minPolarAngle = Math.PI * 0.22
 controls.minAzimuthAngle = -Math.PI * 0.6; controls.maxAzimuthAngle = Math.PI * 0.65;
 controls.rotateSpeed = 0.5;
 controls.autoRotate = true;
-controls.autoRotateSpeed = Number(content.scene.autoRotateSpeed) || 0.3;
+const AUTO_SPEED = Math.abs(Number(content.scene.autoRotateSpeed) || 0.3);
+controls.autoRotateSpeed = AUTO_SPEED;
+// Sway back and forth between the azimuth limits instead of rotating forever
+// in one direction. Positive speed lowers the azimuth, negative raises it.
+let autoDir = 1;
 
 const baseBloom = Number(content.scene.bloom) || 0.25;
 const composer = new EffectComposer(renderer);
@@ -717,6 +721,12 @@ window.dispatchEvent(new Event('resize'));
 function tick(){
   requestAnimationFrame(tick);
   const t=state.clock.getElapsedTime();
+  if(controls.autoRotate){
+    const az=controls.getAzimuthalAngle();
+    if(autoDir>0 && az<=controls.minAzimuthAngle+0.02) autoDir=-1;
+    else if(autoDir<0 && az>=controls.maxAzimuthAngle-0.02) autoDir=1;
+    controls.autoRotateSpeed=AUTO_SPEED*autoDir;
+  }
   controls.update();
   state.markers.forEach((m,i)=>{ const d=m.userData; m.position.y=d.baseY+Math.sin(t*1.5+i)*0.04; d.glow.scale.setScalar(1+Math.sin(t*2+i)*0.12); d.ring.rotation.z+=0.006; });
   const pos=state.dust.geometry.attributes.position;
