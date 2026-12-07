@@ -51,6 +51,19 @@ values ('their@email.com')
 on conflict (email) do nothing;
 ```
 
+### Forgot the admin password?
+
+1. In Supabase Dashboard → **Authentication → URL Configuration**, add the admin page under **Redirect URLs**:
+   - `https://rafidimranmahaddi-dot.github.io/rafid-portfolio/admin.html`
+   - `http://localhost:4173/admin.html` (only if you test locally)
+2. Open `admin.html` and click **Forgot password?**.
+3. Enter `rafidimranmahaddi@gmail.com` and click **Send reset link**.
+4. Open the email from Supabase and follow the link. It returns to `admin.html`.
+5. Enter a new password twice and click **Update password**.
+6. Sign in with the new password.
+
+The reset link is handled by Supabase Auth and expires after a short time, so use it promptly. If the email does not arrive, check the spam folder and confirm the auth user exists. As a last resort, reset the password from Dashboard → **Authentication → Users**.
+
 ### 3. Connect the admin page
 
 1. Open `admin.html`.
@@ -95,6 +108,8 @@ Uploads are saved immediately. In **Projects**, the **Thumbnail URL** is the sin
 ## Troubleshooting
 
 - **“This account is not in the admin allowlist”** — add that exact email to `public.admin_allowlist` in Supabase.
+- **“Forgot password” email never arrives** — check spam and confirm the user exists in Authentication → Users. You can always reset it from that dashboard page.
+- **Reset link says it is invalid or expired** — request a fresh link and use it promptly. Also confirm the live admin URL is listed under Authentication → URL Configuration → Redirect URLs.
 - **“Connection failed”** — check the Project URL, publishable/anon key, and that `supabase/schema.sql` was run in the correct project.
 - **Public site shows old content** — hard-reload after saving; Supabase content is cached locally for speed.
 - **Upload fails** — check the Storage bucket `portfolio-media` exists and its policies were created.

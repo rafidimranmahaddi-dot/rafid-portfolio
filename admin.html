@@ -10,11 +10,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="admin.css?v=17" />
-  <script src="site-config.js?v=17"></script>
-  <script src="content.js?v=17"></script>
-  <script src="backend.js?v=17"></script>
-  <script src="admin.js?v=17" defer></script>
+  <link rel="stylesheet" href="admin.css?v=18" />
+  <script src="site-config.js?v=18"></script>
+  <script src="content.js?v=18"></script>
+  <script src="backend.js?v=18"></script>
+  <script src="admin.js?v=18" defer></script>
 </head>
 <body>
   <div class="auth-view" id="auth-view">
@@ -30,7 +30,10 @@
           <label class="field"><span>Password</span><input type="password" id="login-password" autocomplete="current-password" placeholder="••••••••" required /></label>
           <button class="btn primary full" type="submit">Sign in</button>
         </form>
-        <button class="link" id="show-setup" type="button">First time? Create local admin</button>
+        <div class="auth-links">
+          <button class="link" id="forgot-password" type="button">Forgot password?</button>
+          <button class="link" id="show-setup" type="button">First time? Create local admin</button>
+        </div>
       </div>
 
       <div id="setup-block" hidden>
@@ -41,6 +44,24 @@
           <button class="btn primary full" type="submit">Create admin</button>
         </form>
         <button class="link" id="back-to-login" type="button">Back to sign in</button>
+      </div>
+
+      <div id="forgot-block" hidden>
+        <form class="auth-form" id="forgot-form">
+          <label class="field"><span>Admin email</span><input type="email" id="forgot-email" autocomplete="username" placeholder="you@example.com" required /></label>
+          <button class="btn primary full" type="submit">Send reset link</button>
+        </form>
+        <p class="auth-note" id="forgot-status" role="status" hidden></p>
+        <button class="link" id="forgot-back" type="button">Back to sign in</button>
+      </div>
+
+      <div id="recovery-block" hidden>
+        <form class="auth-form" id="recovery-form">
+          <label class="field"><span>New password</span><input type="password" id="recovery-password" autocomplete="new-password" minlength="6" placeholder="At least 6 characters" required /></label>
+          <label class="field"><span>Confirm new password</span><input type="password" id="recovery-confirm" autocomplete="new-password" minlength="6" required /></label>
+          <button class="btn primary full" type="submit">Update password</button>
+        </form>
+        <button class="link" id="recovery-cancel" type="button">Back to sign in</button>
       </div>
 
       <button class="link danger" id="reset-admin" type="button">Reset local admin</button>

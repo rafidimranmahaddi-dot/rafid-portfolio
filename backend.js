@@ -94,6 +94,27 @@
     return true;
   }
 
+  async function requestPasswordReset(email) {
+    const supabase = await getClient();
+    const redirectTo = new URL('admin.html', window.location.href).href;
+    const result = await supabase.auth.resetPasswordForEmail(email, { redirectTo: redirectTo });
+    if (result.error) throw result.error;
+    return true;
+  }
+
+  async function updatePassword(password) {
+    const supabase = await getClient();
+    const result = await supabase.auth.updateUser({ password: password });
+    if (result.error) throw result.error;
+    return result.data;
+  }
+
+  async function onAuthStateChange(callback) {
+    const supabase = await getClient();
+    const result = supabase.auth.onAuthStateChange((event, session) => callback(event, session));
+    return result.data.subscription;
+  }
+
   async function isAdmin() {
     const supabase = await getClient();
     const result = await supabase.rpc('is_admin');
@@ -180,6 +201,9 @@
     getSession: getSession,
     signIn: signIn,
     signOut: signOut,
+    requestPasswordReset: requestPasswordReset,
+    updatePassword: updatePassword,
+    onAuthStateChange: onAuthStateChange,
     isAdmin: isAdmin,
     currentEmail: currentEmail,
     uploadFile: uploadFile,

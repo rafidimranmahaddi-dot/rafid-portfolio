@@ -6,6 +6,9 @@
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
   const SESSION_KEY = 'rafid-portfolio-admin-session';
+  const initialHash = new URLSearchParams(String(window.location.hash || '').replace(/^#/, ''));
+  let recoveryActive = initialHash.get('type') === 'recovery';
+  const initialAuthError = initialHash.get('error_description') || '';
 
   const remoteMode = backend.isConfigured();
   let draft = PC.load();
@@ -123,10 +126,22 @@
     }
   }
 
-  function showLogin() {
-    $('#login-block').hidden = false;
+  function hideAuthBlocks() {
+    $('#login-block').hidden = true;
     $('#setup-block').hidden = true;
+    $('#forgot-block').hidden = true;
+    $('#recovery-block').hidden = true;
+  }
+
+  function clearAuthHash() {
+    if (window.location.hash) history.replaceState(null, '', window.location.pathname + window.location.search);
+  }
+
+  function showLogin() {
+    hideAuthBlocks();
+    $('#login-block').hidden = false;
     $('#show-setup').hidden = remoteMode;
+    $('#forgot-password').hidden = !remoteMode;
     $('#reset-admin').hidden = remoteMode;
     $('#auth-sub').textContent = remoteMode
       ? 'Sign in with your Supabase admin email and password.'
@@ -137,11 +152,36 @@
 
   function showSetup() {
     if (remoteMode) { showLogin(); return; }
-    $('#login-block').hidden = true;
+    hideAuthBlocks();
     $('#setup-block').hidden = false;
     $('#auth-sub').textContent = 'Create the first local admin for this browser.';
     updateModeLabels();
     setAuthError('');
+  }
+
+  function showForgotPassword() {
+    if (!remoteMode) { showLogin(); return; }
+    hideAuthBlocks();
+    $('#forgot-block').hidden = false;
+    $('#auth-sub').textContent = 'Reset your Supabase admin password by email.';
+    setAuthError('');
+    const status = $('#forgot-status');
+    if (status) { status.hidden = true; status.textContent = ''; }
+    const submit = $('#forgot-form button[type="submit"]');
+    if (submit) { submit.disabled = false; submit.textContent = 'Send reset link'; }
+    const email = $('#login-email').value.trim();
+    if (email) $('#forgot-email').value = email;
+    updateModeLabels();
+  }
+
+  function showRecovery() {
+    hideAuthBlocks();
+    $('#recovery-block').hidden = false;
+    $('#auth-sub').textContent = 'Choose a new password for your admin account.';
+    setAuthError('');
+    const submit = $('#recovery-form button[type="submit"]');
+    if (submit) { submit.disabled = false; submit.textContent = 'Update password'; }
+    updateModeLabels();
   }
 
   function showAuth() {
@@ -936,6 +976,71 @@
   // ---------- Events ----------
   $('#show-setup').addEventListener('click', showSetup);
   $('#back-to-login').addEventListener('click', showLogin);
+  $('#forgot-password').addEventListener('click', showForgotPassword);
+  $('#forgot-back').addEventListener('click', showLogin);
+
+  $('#forgot-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    setAuthError('');
+    const status = $('#forgot-status');
+    if (status) { status.hidden = true; status.textContent = ''; }
+    if (!remoteMode) { setAuthError('Password recovery is only available with Supabase.'); return; }
+    const email = $('#forgot-email').value.trim();
+    if (!email || !/^\S+@\S+\.\S+$/.test(email)) { setAuthError('Enter a valid email address.'); return; }
+    const submit = event.target.querySelector('button[type="submit"]');
+    if (submit) { submit.disabled = true; submit.textContent = 'Sending…'; }
+    try {
+      await backend.requestPasswordReset(email);
+      if (status) {
+        status.textContent = `If ${email} is an admin account, a reset link is on its way. Check the inbox and spam folder, then open the link on this device.`;
+        status.hidden = false;
+      }
+    } catch (error) {
+      setAuthError(error.message || 'Could not send the reset email.');
+    } finally {
+      if (submit) { submit.disabled = false; submit.textContent = 'Send reset link'; }
+    }
+  });
+
+  $('#recovery-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    setAuthError('');
+    if (!remoteMode) { setAuthError('Password recovery is only available with Supabase.'); return; }
+    const password = $('#recovery-password').value;
+    const confirm = $('#recovery-confirm').value;
+    if (password.length < 6) { setAuthError('Use at least 6 characters.'); return; }
+    if (password !== confirm) { setAuthError('Passwords do not match.'); return; }
+    const submit = event.target.querySelector('button[type="submit"]');
+    if (submit) { submit.disabled = true; submit.textContent = 'Updating…'; }
+    let email = '';
+    try { email = await backend.currentEmail(); } catch (error) { /* best effort */ }
+    try {
+      await backend.updatePassword(password);
+      try { await backend.signOut(); } catch (error) { /* ignore sign-out errors */ }
+      sessionStorage.removeItem(SESSION_KEY);
+      remoteReady = false;
+      recoveryActive = false;
+      $('#recovery-password').value = '';
+      $('#recovery-confirm').value = '';
+      clearAuthHash();
+      showLogin();
+      if (email) $('#login-email').value = email;
+      showToast('Password updated. Sign in with your new password.');
+    } catch (error) {
+      setAuthError(error.message || 'Could not update the password. Open a fresh reset link and try again.');
+    } finally {
+      if (submit) { submit.disabled = false; submit.textContent = 'Update password'; }
+    }
+  });
+
+  $('#recovery-cancel').addEventListener('click', async () => {
+    try { await backend.signOut(); } catch (error) { /* ignore sign-out errors */ }
+    sessionStorage.removeItem(SESSION_KEY);
+    remoteReady = false;
+    recoveryActive = false;
+    clearAuthHash();
+    showLogin();
+  });
 
   $('#login-form').addEventListener('submit', async event => {
     event.preventDefault();
@@ -1093,7 +1198,28 @@
     if (remoteMode) {
       showAuth();
       try {
+        // Password-recovery links sign the user in temporarily and fire this
+        // event. Show the new-password form instead of the dashboard.
+        try {
+          await backend.onAuthStateChange(event => {
+            if (event === 'PASSWORD_RECOVERY') {
+              recoveryActive = true;
+              showRecovery();
+            }
+          });
+        } catch (error) { /* the listener is best effort */ }
+
         const session = await backend.getSession();
+        if (recoveryActive) {
+          clearAuthHash();
+          showRecovery();
+          return;
+        }
+        if (initialAuthError) {
+          clearAuthHash();
+          setAuthError(initialAuthError);
+          return;
+        }
         if (session && await backend.isAdmin()) {
           sessionStorage.setItem(SESSION_KEY, '1');
           await showAdmin();
@@ -1103,7 +1229,7 @@
           setAuthError('That account is not in the admin allowlist.');
         }
       } catch (error) {
-        setAuthError('Could not check Supabase session: ' + (error.message || 'unknown error'));
+        setAuthError(initialAuthError || 'Could not check Supabase session: ' + (error.message || 'unknown error'));
       }
       return;
     }
