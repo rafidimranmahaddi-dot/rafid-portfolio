@@ -11,27 +11,35 @@
   <meta property="og:description" content="An interactive 3D portfolio by Rafid Imran Mahaddi." />
   <meta property="og:url" content="https://rafidimranmahaddi-dot.github.io/rafid-portfolio/" />
   <script>
-    // If a Supabase password-recovery link lands on the public site (for
-    // example, via the project's fallback Site URL), forward it to the admin
-    // page and keep the recovery tokens in the hash.
-    if (window.location.hash.indexOf('type=recovery') !== -1) {
+    // If a Supabase auth/recovery link lands on the public site (for example,
+    // via the project's fallback Site URL), forward it to the admin page with
+    // its query and hash intact so the admin page can finish the flow.
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var hash = window.location.hash || '';
+      var looksLikeAuth = hash.indexOf('type=recovery') !== -1
+        || params.has('code')
+        || params.has('token_hash')
+        || params.has('error_code');
+      if (!looksLikeAuth) return;
       var recoveryUrl = new URL('admin.html', window.location.href);
-      recoveryUrl.hash = window.location.hash;
+      recoveryUrl.search = window.location.search;
+      recoveryUrl.hash = hash;
       window.location.replace(recoveryUrl.href);
-    }
+    })();
   </script>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20" />
-  <script src="site-config.js?v=20"></script>
-  <script src="content.js?v=20"></script>
-  <script src="backend.js?v=20"></script>
+  <link rel="stylesheet" href="styles.css?v=21" />
+  <script src="site-config.js?v=21"></script>
+  <script src="content.js?v=21"></script>
+  <script src="backend.js?v=21"></script>
   <script type="importmap">
     { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
   </script>
-  <script type="module" src="main.js?v=20"></script>
+  <script type="module" src="main.js?v=21"></script>
 </head>
 <body>
   <a class="skip-link" href="#flat-fallback">Skip to content</a>

@@ -6,9 +6,16 @@
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
   const SESSION_KEY = 'rafid-portfolio-admin-session';
+  const initialQuery = new URLSearchParams(String(window.location.search || '').replace(/^\?/, ''));
   const initialHash = new URLSearchParams(String(window.location.hash || '').replace(/^#/, ''));
-  let recoveryActive = initialHash.get('type') === 'recovery';
-  const initialAuthError = initialHash.get('error_description') || '';
+  function firstAuthParam(name) {
+    return initialHash.get(name) || initialQuery.get(name) || '';
+  }
+  const initialRecoveryType = firstAuthParam('type');
+  const recoveryTokenHash = firstAuthParam('token_hash');
+  const recoveryCode = initialQuery.get('code') || '';
+  let recoveryActive = initialRecoveryType === 'recovery' || !!recoveryTokenHash || !!recoveryCode;
+  const initialAuthError = firstAuthParam('error_description') || firstAuthParam('error_code') || firstAuthParam('error') || '';
 
   const remoteMode = backend.isConfigured();
   let draft = PC.load();
@@ -133,8 +140,11 @@
     $('#recovery-block').hidden = true;
   }
 
-  function clearAuthHash() {
-    if (window.location.hash) history.replaceState(null, '', window.location.pathname + window.location.search);
+  function clearAuthParams() {
+    const url = new URL(window.location.href);
+    ['error', 'error_code', 'error_description', 'code', 'token_hash', 'type'].forEach(name => url.searchParams.delete(name));
+    url.hash = '';
+    history.replaceState(null, '', url.href);
   }
 
   function showLogin() {
@@ -1022,7 +1032,7 @@
       recoveryActive = false;
       $('#recovery-password').value = '';
       $('#recovery-confirm').value = '';
-      clearAuthHash();
+      clearAuthParams();
       showLogin();
       if (email) $('#login-email').value = email;
       showToast('Password updated. Sign in with your new password.');
@@ -1038,7 +1048,7 @@
     sessionStorage.removeItem(SESSION_KEY);
     remoteReady = false;
     recoveryActive = false;
-    clearAuthHash();
+    clearAuthParams();
     showLogin();
   });
 
@@ -1209,14 +1219,31 @@
           });
         } catch (error) { /* the listener is best effort */ }
 
+        // Newer Supabase email templates can use ?token_hash=...&type=recovery,
+        // which must be verified explicitly. GET requests from email scanners
+        // do not consume this kind of token.
+        let tokenHashError = '';
+        if (recoveryTokenHash) {
+          try {
+            await backend.verifyRecoveryToken(recoveryTokenHash);
+          } catch (error) {
+            tokenHashError = error.message || 'This reset link is invalid or has expired.';
+          }
+        }
+
         const session = await backend.getSession();
         if (recoveryActive) {
-          clearAuthHash();
-          showRecovery();
+          clearAuthParams();
+          if (session && !tokenHashError) {
+            showRecovery();
+            return;
+          }
+          showLogin();
+          setAuthError(tokenHashError || initialAuthError || 'This reset link is invalid or has expired. Request a new link from the admin page.');
           return;
         }
         if (initialAuthError) {
-          clearAuthHash();
+          clearAuthParams();
           setAuthError(initialAuthError);
           return;
         }

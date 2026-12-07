@@ -53,16 +53,32 @@ on conflict (email) do nothing;
 
 ### Forgot the admin password?
 
-1. In Supabase Dashboard → **Authentication → URL Configuration**, add the admin page under **Redirect URLs**:
-   - `https://rafidimranmahaddi-dot.github.io/rafid-portfolio/admin.html`
-   - `http://localhost:4173/admin.html` (only if you test locally)
+1. In Supabase Dashboard → **Authentication → URL Configuration**:
+   - Set **Site URL** to `https://rafidimranmahaddi-dot.github.io/rafid-portfolio/`
+   - Add the admin page under **Redirect URLs**: `https://rafidimranmahaddi-dot.github.io/rafid-portfolio/admin.html`
+   - Add `http://localhost:4173/admin.html` only if you test locally.
 2. Open `admin.html` and click **Forgot password?**.
 3. Enter `rafidimranmahaddi@gmail.com` and click **Send reset link**.
-4. Open the email from Supabase and follow the link. It returns to `admin.html`.
+4. Open the newest email from Supabase and follow the link. It returns to `admin.html`.
 5. Enter a new password twice and click **Update password**.
 6. Sign in with the new password.
 
-The reset link is handled by Supabase Auth and expires after a short time, so use it promptly. If the email does not arrive, check the spam folder and confirm the auth user exists. As a last resort, reset the password from Dashboard → **Authentication → Users**.
+Each reset link is single-use and expires after a short time, so request a fresh one if an old link fails. If the email does not arrive, check the spam folder and confirm the auth user exists. As a last resort, reset the password from Dashboard → **Authentication → Users**.
+
+#### If Gmail says the link is invalid or expired immediately
+
+Email security scanners can open links before you do and consume the default Supabase link. The admin page also supports the safer `token_hash` format:
+
+1. In Supabase Dashboard → **Authentication → Email Templates → Reset Password**, replace the link with:
+
+   ```html
+   <a href="{{ .SiteURL }}/admin.html?token_hash={{ .TokenHash }}&type=recovery">Reset password</a>
+   ```
+
+2. Make sure **Site URL** has no trailing slash: `https://rafidimranmahaddi-dot.github.io/rafid-portfolio`
+3. Save the template and request a fresh reset link.
+
+The admin page verifies the token itself, so this link is not used up just by being opened by an email scanner.
 
 ### 3. Connect the admin page
 

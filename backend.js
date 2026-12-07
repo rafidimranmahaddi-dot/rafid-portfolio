@@ -109,6 +109,13 @@
     return result.data;
   }
 
+  async function verifyRecoveryToken(tokenHash) {
+    const supabase = await getClient();
+    const result = await supabase.auth.verifyOtp({ type: 'recovery', token_hash: tokenHash });
+    if (result.error) throw result.error;
+    return result.data;
+  }
+
   async function onAuthStateChange(callback) {
     const supabase = await getClient();
     const result = supabase.auth.onAuthStateChange((event, session) => callback(event, session));
@@ -203,6 +210,7 @@
     signOut: signOut,
     requestPasswordReset: requestPasswordReset,
     updatePassword: updatePassword,
+    verifyRecoveryToken: verifyRecoveryToken,
     onAuthStateChange: onAuthStateChange,
     isAdmin: isAdmin,
     currentEmail: currentEmail,
