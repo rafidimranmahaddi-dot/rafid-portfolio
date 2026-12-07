@@ -54,7 +54,7 @@ on conflict (email) do nothing;
 ### Forgot the admin password?
 
 1. In Supabase Dashboard → **Authentication → URL Configuration**:
-   - Set **Site URL** to `https://rafidimranmahaddi-dot.github.io/rafid-portfolio/`
+   - Set **Site URL** to `https://rafidimranmahaddi-dot.github.io/rafid-portfolio` (no trailing slash)
    - Add the admin page under **Redirect URLs**: `https://rafidimranmahaddi-dot.github.io/rafid-portfolio/admin.html`
    - Add `http://localhost:4173/admin.html` only if you test locally.
 2. Open `admin.html` and click **Forgot password?**.
